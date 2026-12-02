@@ -88,7 +88,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </div>
 </div>
 <div id="writer" class="hidden">
-  <div class="sub">Ditulis dari atas ke bawah, kolom berikutnya ke kiri · I dan U menempel ke huruf sebelumnya · bisa pakai tombol atau keyboard (Spasi, Backspace, Enter)</div>
+  <div class="sub">Ditulis dari atas ke bawah, kolom berikutnya ke kiri · I dan U menempel ke huruf sebelumnya · bisa pakai tombol atau keyboard · ng → ŋ, th → θ · NG otomatis menjadi ŋ (Hapus segera setelahnya untuk membatalkan)</div>
   <div class="wopts"><span>Ukuran</span>
     <button class="wsz" data-sz="40">Kecil</button><button class="wsz on" data-sz="56">Sedang</button><button class="wsz" data-sz="80">Besar</button></div>
   <div class="wopts"><span>Warna</span>
@@ -224,13 +224,19 @@ function wRender(){
   out.innerHTML=wLayout().map(c=>'<div class="wcol">'+c.map(it=>`<span class="wg" style="--y:${it.y}"><i style="--m:url(${MAP[it.ch].img})"></i>${(wlab&&it.ch!=' ')?`<b>${it.ch}</b>`:''}</span>`).join('')+'</div>').join('');
   out.scrollLeft=-out.scrollWidth;
 }
-function wPush(t){if(text.length<MAXLEN){text.push(t);wRender()}}
+const AUTO={G:['N','ŋ'],H:['T','θ']};   // N+G → ŋ, T+H → θ
+let autoUndo=null;                        // tepat setelah autocorrect: Backspace mengembalikan huruf aslinya
+function wPush(t){
+  const a=AUTO[t];
+  if(a&&text[text.length-1]===a[0]){text[text.length-1]=a[1];autoUndo={res:a[1],orig:[a[0],t]};wRender();return}
+  if(text.length<MAXLEN){text.push(t);autoUndo=null;wRender()}
+}
 $('wkeys').innerHTML=ALL.map(c=>`<button data-l="${c.l}">${c.l}</button>`).join('');
 $('wkeys').onclick=e=>{const b=e.target.closest('button');if(b)wPush(b.dataset.l)};
 $('wsp').onclick=()=>{if(text.length&&text[text.length-1]!=' '&&text[text.length-1]!='\n')wPush(' ')};
 $('wnl').onclick=()=>{if(text.length)wPush('\n')};
-$('wbs').onclick=()=>{text.pop();wRender()};
-$('wclr').onclick=()=>{text=[];wRender()};
+$('wbs').onclick=()=>{if(autoUndo&&text[text.length-1]===autoUndo.res){text.pop();text.push(...autoUndo.orig)}else text.pop();autoUndo=null;wRender()};
+$('wclr').onclick=()=>{text=[];autoUndo=null;wRender()};
 function group(sel,fn){document.querySelectorAll(sel).forEach(b=>b.onclick=()=>{document.querySelectorAll(sel).forEach(x=>x.classList.remove('on'));b.classList.add('on');fn(b);wRender()})}
 group('.wsz',b=>wsz=+b.dataset.sz);group('.wcol',b=>wcol=b.dataset.c);group('.wbg',b=>wbg=b.dataset.b);
 $('wlab').onclick=()=>{wlab=!wlab;$('wlab').classList.toggle('on',wlab);wRender()};

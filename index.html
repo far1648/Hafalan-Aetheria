@@ -41,6 +41,7 @@ button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .wout{width:min(560px,100%);height:calc(var(--R)*var(--ch) + 30px);border:2px solid var(--line);border-radius:16px;padding:14px;margin:8px 0 14px;display:flex;flex-direction:row-reverse;gap:8px;overflow-x:auto;overflow-y:hidden;align-items:flex-start}
 .pv-bg{background:var(--card)}
 .pv-black{background:#000}
+.pv-white{background:#fff}
 .pv-tr{background:repeating-conic-gradient(#cfcfcf 0 25%,#ededed 0 50%) 0 0/16px 16px}
 .wcol{position:relative;flex:0 0 var(--sz);width:var(--sz);height:calc(var(--R)*var(--ch))}
 .wg{position:absolute;left:0;top:calc(var(--y)*var(--ch));width:var(--sz);display:flex;flex-direction:column;align-items:center}
@@ -51,6 +52,7 @@ button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .keys button{padding:10px 0;font-size:18px;font-weight:600}
 .wctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0}
 button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.flash{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
 button:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head>
@@ -86,13 +88,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 </div>
 </div>
 <div id="writer" class="hidden">
-  <div class="sub">Ditulis dari atas ke bawah, kolom berikutnya ke kiri · I dan U menempel ke huruf sebelumnya</div>
+  <div class="sub">Ditulis dari atas ke bawah, kolom berikutnya ke kiri · I dan U menempel ke huruf sebelumnya · bisa pakai tombol atau keyboard (Spasi, Backspace, Enter)</div>
   <div class="wopts"><span>Ukuran</span>
     <button class="wsz" data-sz="40">Kecil</button><button class="wsz on" data-sz="56">Sedang</button><button class="wsz" data-sz="80">Besar</button></div>
   <div class="wopts"><span>Warna</span>
-    <button class="wcol on" data-c="auto">Otomatis</button><button class="wcol" data-c="gold">Emas</button><button class="wcol" data-c="white">Putih</button></div>
+    <button class="wcol on" data-c="auto">Otomatis</button><button class="wcol" data-c="gold">Emas</button><button class="wcol" data-c="white">Putih</button><button class="wcol" data-c="red">Merah</button><button class="wcol" data-c="black">Hitam</button></div>
   <div class="wopts"><span>Latar</span>
-    <button class="wbg on" data-b="tr">Transparan</button><button class="wbg" data-b="bg">Warna halaman</button><button class="wbg" data-b="black">Hitam</button>
+    <button class="wbg on" data-b="tr">Transparan</button><button class="wbg" data-b="bg">Warna halaman</button><button class="wbg" data-b="black">Hitam</button><button class="wbg" data-b="white">Putih</button>
     <button id="wlab">Tampilkan huruf</button></div>
   <div class="wout pv-tr" id="wout"></div>
   <div class="keys" id="wkeys"></div>
@@ -157,6 +159,19 @@ $('shuf').onclick=()=>{shuffleArr(order);pos=0;build();render()};
 $('only').onclick=()=>{onlyUnknown=!onlyUnknown;$('only').classList.toggle('on',onlyUnknown);pos=0;build();render()};
 $('reset').onclick=()=>{known.clear();save();onlyUnknown=false;$('only').classList.remove('on');pos=0;build();render()};
 document.addEventListener('keydown',e=>{
+  if(view=='write'){
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    const flash=el=>{if(!el)return;el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),120)};
+    if(e.key==' '){e.preventDefault();flash($('wsp'));$('wsp').click()}
+    else if(e.key=='Backspace'){e.preventDefault();flash($('wbs'));$('wbs').click()}
+    else if(e.key=='Enter'){e.preventDefault();flash($('wnl'));$('wnl').click()}
+    else if(e.key.length==1){
+      const ch=e.key.toUpperCase();
+      const b=[...document.querySelectorAll('#wkeys button')].find(x=>x.dataset.l===ch||x.dataset.l===e.key);
+      if(b){e.preventDefault();flash(b);b.click()}
+    }
+    return;
+  }
   if(view!='study')return;
   if(e.key=='ArrowRight')go(1);else if(e.key=='ArrowLeft')go(-1);
   else if(e.key==' '){e.preventDefault();if(!(mode==3&&!answered))$('card').classList.toggle('flip')}
@@ -177,7 +192,8 @@ const COMP={"AI": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgCAYAAAB
 Object.entries(COMP).forEach(([k,v])=>MAP[k]={l:k,img:v});
 let text=[],wsz=56,wcol='auto',wbg='tr',wlab=false;
 const MAXLEN=600,ROWS={40:10,56:8,80:6};
-function wColor(){if(wcol=='auto'&&wbg=='black')return '#f3e6c8';return wcol=='auto'?getComputedStyle(document.documentElement).getPropertyValue('--ink').trim():(wcol=='gold'?'#b07d1e':'#ffffff')}
+function wColor(){if(wcol=='auto'&&wbg=='black')return '#f3e6c8';
+  if(wcol=='auto'&&wbg=='white')return '#3b2a14';if(wcol=='auto')return getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();return {gold:'#b07d1e',white:'#ffffff',red:'#d62828',black:'#000000'}[wcol]}
 /* Susunan: daftar kolom (kolom pertama paling kanan); tiap item {ch,y} dengan y dalam satuan sel */
 function wLayout(){
   const R=ROWS[wsz],cols=[];let col=[],y=0;
@@ -201,8 +217,8 @@ function wRender(){
   const out=$('wout'),R=ROWS[wsz];
   out.style.setProperty('--sz',wsz+'px');out.style.setProperty('--R',R);
   out.style.setProperty('--ch',(wsz*(wlab?1.3:1))+'px');
-  out.style.setProperty('--wc',(wcol=='auto'&&wbg!='black')?'var(--ink)':wColor());
-  out.className='wout '+(wbg=='tr'?'pv-tr':(wbg=='black'?'pv-black':'pv-bg'));
+  out.style.setProperty('--wc',(wcol=='auto'&&wbg!='black'&&wbg!='white')?'var(--ink)':wColor());
+  out.className='wout '+({tr:'pv-tr',black:'pv-black',white:'pv-white'}[wbg]||'pv-bg');
   if(!text.length){out.innerHTML='<div class="wph">Tekan tombol huruf di bawah…</div>';$('wdl').disabled=true;return}
   $('wdl').disabled=false;
   out.innerHTML=wLayout().map(c=>'<div class="wcol">'+c.map(it=>`<span class="wg" style="--y:${it.y}"><i style="--m:url(${MAP[it.ch].img})"></i>${(wlab&&it.ch!=' ')?`<b>${it.ch}</b>`:''}</span>`).join('')+'</div>').join('');
@@ -230,7 +246,7 @@ async function exportPNG(){
   const W=nC*CELL+PAD*2,H=Math.ceil(maxY*rowH)+PAD*2;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;
   const ctx=cv.getContext('2d');
-  if(wbg!='tr'){ctx.fillStyle=wbg=='black'?'#000000':getComputedStyle(document.body).backgroundColor;ctx.fillRect(0,0,W,H)}
+  if(wbg!='tr'){ctx.fillStyle=wbg=='black'?'#000000':(wbg=='white'?'#ffffff':getComputedStyle(document.body).backgroundColor);ctx.fillRect(0,0,W,H)}
   const tint={};
   for(let ci=0;ci<nC;ci++){
     const x0=PAD+(nC-1-ci)*CELL;            // kolom pertama di paling kanan

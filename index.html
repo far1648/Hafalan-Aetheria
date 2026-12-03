@@ -31,7 +31,7 @@ button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .tag{position:absolute;top:12px;right:14px;font-size:11px;opacity:.6}
 .nav{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;justify-content:center}
 .nav .ok{border-color:var(--ok);color:var(--ok)}.nav .no{border-color:var(--no);color:var(--no)}
-.guess{display:none;grid-template-columns:repeat(7,1fr);gap:6px;width:min(360px,100%);margin-top:14px}.guess.show{display:grid}.guess button{padding:10px 0;font-size:18px;font-weight:600}.guess button.good{background:var(--ok);color:#fff;border-color:var(--ok)}.guess button.bad{background:var(--no);color:#fff;border-color:var(--no);opacity:.55}.fb{min-height:20px;font-size:14px;margin-top:8px;font-weight:600}
+.guess{display:none;grid-template-columns:repeat(7,1fr);gap:6px;width:min(360px,100%);margin-top:14px}.guess.show{display:grid}.guess button{padding:10px 0;font-size:18px;font-weight:600}.guess button.good{background:var(--ok);color:#fff;border-color:var(--ok)}.guess button.bad{background:var(--no);color:#fff;border-color:var(--no);opacity:.55}.guess.symg{grid-template-columns:repeat(4,1fr);width:min(340px,100%);gap:8px}.guess.symg button{padding:8px;aspect-ratio:1}.guess.symg .glyph{width:100%;height:100%;margin:0}.guess.symg button.good .glyph,.guess.symg button.bad .glyph{background:#fff}.fb{min-height:20px;font-size:14px;margin-top:8px;font-weight:600}
 .hidden{display:none!important}
 #trIn{width:min(560px,100%);min-height:96px;border:2px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:16px;background:transparent;color:var(--ink);resize:vertical;box-sizing:border-box}
 .trm{width:3.4em;text-align:center;border:1.5px solid var(--line);border-radius:8px;padding:4px;font:inherit;font-size:14px;background:transparent;color:var(--ink);text-transform:uppercase}
@@ -87,6 +87,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <button id="m1" class="on">Simbol → Huruf</button>
   <button id="m2">Huruf → Simbol</button>
   <button id="m3">Tebak (26 tombol)</button>
+  <button id="m4">Tebak simbol (pilih gambar)</button>
   <button id="shuf">Acak</button>
   <button id="only">Hanya yang belum hafal</button>
   <button id="reset">Reset</button>
@@ -197,27 +198,37 @@ function sym(c){return `<div class="ring"><div class="glyph" style="--m:url(${c.
 function letter(c){const fs=[...c.l].length>1?84:120;return `<div class="ring"><div class="letter" style="font-size:${fs}px">${c.l}</div></div>`}
 function updStat(){
   if(!deck.length)return;
-  $('stat').textContent=`Kartu ${pos+1}/${deck.length} · Hafal ${knownCount()}/${CARDS.length}`+(known.has(CARDS[deck[pos]].l)?' · ✓':'')+(mode==3&&total?` · Tebakan pertama benar ${score}/${total}`:'');
+  $('stat').textContent=`Kartu ${pos+1}/${deck.length} · Hafal ${knownCount()}/${CARDS.length}`+(known.has(CARDS[deck[pos]].l)?' · ✓':'')+(mode>=3&&total?` · Tebakan pertama benar ${score}/${total}`:'');
   $('pb').style.width=(knownCount()/CARDS.length*100)+'%';
 }
 function render(){
   const cardEl=$('card');
   // reset to the front instantly (no flip animation) so the next answer is never visible mid-turn
   cardEl.style.transition='none';cardEl.classList.remove('flip');void cardEl.offsetWidth;cardEl.style.transition='';
-  const g=$('guess');g.classList.toggle('show',mode==3);$('fb').textContent='';
+  const g=$('guess');g.classList.toggle('show',mode==3||mode==4);g.classList.toggle('symg',mode==4);$('fb').textContent='';
   if(!deck.length){$('front').innerHTML='<div style="text-align:center">Semua sudah hafal 🎉</div>';$('back').innerHTML='';$('stat').textContent='';$('pb').style.width='100%';g.classList.remove('show');return}
   const c=CARDS[deck[pos]];
-  const symFront=mode!=2;
-  $('front').innerHTML=(symFront?sym(c):letter(c))+(mode==3?'':'<div class="hint">ketuk untuk membalik</div>');
+  const symFront=mode!=2&&mode!=4;
+  $('front').innerHTML=(symFront?sym(c):letter(c))+(mode>=3?'':'<div class="hint">ketuk untuk membalik</div>');
   $('back').innerHTML=(symFront?letter(c):sym(c));
   guessBuf=[];
   if(mode==3){missed=false;answered=false;g.innerHTML=ALL.map(x=>`<button data-l="${x.l}">${x.l}</button>`).join('');
     if([...c.l].length>1)$('fb').textContent='Gabungan: tekan huruf dasarnya, lalu I atau U'}
+  if(mode==4){missed=false;answered=false;
+    const pool=CARDS.filter(x=>x.l!==c.l);shuffleArr(pool);
+    const opts=pool.slice(0,Math.min(7,pool.length));opts.push(c);shuffleArr(opts);
+    g.innerHTML=opts.map(x=>`<button data-l="${x.l}"><div class="glyph" style="--m:url(${x.img})"></div></button>`).join('')}
   updStat();
 }
 $('guess').onclick=e=>{
   const b=e.target.closest('button');if(!b||answered||!deck.length)return;
   const c=CARDS[deck[pos]];
+  if(mode==4){
+    if(b.dataset.l===c.l){b.classList.add('good');answered=true;total++;$('card').classList.add('flip');
+      if(!missed){score++;known.add(c.l);save();$('fb').textContent='Benar! 🎉'}else $('fb').textContent='Benar, tapi tadi sempat salah';updStat()}
+    else{missed=true;b.classList.add('bad');b.disabled=true;$('fb').textContent='Salah, coba lagi'}
+    return;
+  }
   const right=()=>{
     answered=true;total++;$('card').classList.add('flip');
     if(!missed){score++;known.add(c.l);save();$('fb').textContent='Benar! 🎉'}else{$('fb').textContent='Benar, tapi tadi sempat salah'}
@@ -239,7 +250,7 @@ $('guess').onclick=e=>{
 const go=d=>{if(!deck.length)return;pos=(pos+d+deck.length)%deck.length;render()};
 function mark(v){if(!deck.length)return;const k=CARDS[deck[pos]].l;v?known.add(k):known.delete(k);save();
   if(onlyUnknown&&v){build();render()}else go(1)}
-$('scene').onclick=()=>{if(mode==3&&!answered)return;$('card').classList.toggle('flip')};
+$('scene').onclick=()=>{if(mode>=3&&!answered)return;$('card').classList.toggle('flip')};
 $('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
 $('ok').onclick=()=>mark(true);$('no').onclick=()=>mark(false);
 function setDeck(n){
@@ -248,8 +259,8 @@ function setDeck(n){
   build();render();
 }
 ['dasar','gabung','semua'].forEach((k,i)=>{$('d'+(i+1)).textContent=['Huruf dasar','Gabungan I & U','Semua'][i]+' ('+DECKS[k].length+')';$('d'+(i+1)).onclick=()=>setDeck(k)});
-function setMode(m){mode=m;['m1','m2','m3'].forEach((id,i)=>$(id).classList.toggle('on',i+1==m));render()}
-$('m1').onclick=()=>setMode(1);$('m3').onclick=()=>setMode(3);
+function setMode(m){mode=m;['m1','m2','m3','m4'].forEach((id,i)=>$(id).classList.toggle('on',i+1==m));render()}
+$('m4').onclick=()=>setMode(4);$('m1').onclick=()=>setMode(1);$('m3').onclick=()=>setMode(3);
 $('m2').onclick=()=>setMode(2);
 $('shuf').onclick=()=>{shuffleArr(order);pos=0;build();render()};
 $('only').onclick=()=>{onlyUnknown=!onlyUnknown;$('only').classList.toggle('on',onlyUnknown);pos=0;build();render()};
@@ -289,7 +300,7 @@ document.addEventListener('keydown',e=>{
   }
   if(view!='study')return;
   if(e.key=='ArrowRight')go(1);else if(e.key=='ArrowLeft')go(-1);
-  else if(e.key==' '){e.preventDefault();if(!(mode==3&&!answered))$('card').classList.toggle('flip')}
+  else if(e.key==' '){e.preventDefault();if(!(mode>=3&&!answered))$('card').classList.toggle('flip')}
   else if(e.key=='1')mark(true);else if(e.key=='2')mark(false)});
 shuffleArr(order);
 build();render();

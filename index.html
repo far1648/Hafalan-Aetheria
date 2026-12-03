@@ -116,9 +116,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div class="wctl">
     <button id="wsp">Spasi</button><button id="wnl">Baris baru</button>
     <button id="wbs">Hapus</button><button id="wclr">Kosongkan</button>
+    <button id="wundo" disabled>↶ Urungkan</button><button id="wredo" disabled>↷ Ulangi</button>
   </div>
   <div class="wctl"><button id="wcopy">Salin gambar</button><button id="wdl" class="primary">Unduh PNG</button></div>
   <div class="fb" id="wmsg"></div>
+  <div class="sub">Tulisan dan pengaturan tersimpan otomatis di browser ini · Ctrl+Z urungkan, Ctrl+Y ulangi</div>
 </div>
 <div id="game" class="hidden">
   <div class="sub">Baca simbolnya lalu jawab dengan huruf · ketik di keyboard atau tekan tombol · ng → ŋ, th → θ</div>
@@ -233,7 +235,13 @@ $('only').onclick=()=>{onlyUnknown=!onlyUnknown;$('only').classList.toggle('on',
 $('reset').onclick=()=>{CARDS.forEach(c=>known.delete(c.l));save();onlyUnknown=false;$('only').classList.remove('on');pos=0;build();render()};
 document.addEventListener('keydown',e=>{
   if(view=='write'){
-    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if((e.ctrlKey||e.metaKey)&&!e.altKey){
+      const k=e.key.toLowerCase();
+      if(k==='z'&&!e.shiftKey){e.preventDefault();wUndo()}
+      else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();wRedo()}
+      return;
+    }
+    if(e.altKey)return;
     const flash=el=>{if(!el)return;el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),120)};
     if(e.key==' '){e.preventDefault();flash($('wsp'));$('wsp').click()}
     else if(e.key=='Backspace'){e.preventDefault();flash($('wbs'));$('wbs').click()}
@@ -304,6 +312,8 @@ function wHTML(cols,lab){
   return cols.map(c=>'<div class="wcol">'+c.map(it=>`<span class="wg" style="--y:${it.y}"><i style="--m:url(${MAP[it.ch].img})"></i>${(lab&&it.ch!=' ')?`<b>${it.ch}</b>`:''}</span>`).join('')+'</div>').join('');
 }
 function wRender(){
+  wSave();
+  $('wundo').disabled=!wHist.u.length;$('wredo').disabled=!wHist.r.length;
   const out=$('wout'),R=ROWS[wsz];
   out.style.setProperty('--sz',wsz+'px');out.style.setProperty('--R',R);
   out.style.setProperty('--ch',(wsz*(wlab?1.3:1))+'px');
@@ -316,20 +326,46 @@ function wRender(){
 }
 const AUTO={G:['N','ŋ'],H:['T','θ']};   // N+G → ŋ, T+H → θ
 let autoUndo=null;                        // tepat setelah autocorrect: Backspace mengembalikan huruf aslinya
+/* riwayat untuk Urungkan / Ulangi */
+const wHist={u:[],r:[]};
+function wSnap(){wHist.u.push(text.slice());if(wHist.u.length>300)wHist.u.shift();wHist.r=[]}
+function wUndo(){if(!wHist.u.length)return;wHist.r.push(text.slice());text=wHist.u.pop();autoUndo=null;wRender()}
+function wRedo(){if(!wHist.r.length)return;wHist.u.push(text.slice());text=wHist.r.pop();autoUndo=null;wRender()}
+/* simpan otomatis di browser (tulisan + pengaturan tampilan) */
+const W_KEY='tulis1';
+function wSave(){try{localStorage.setItem(W_KEY,JSON.stringify({text,wsz,wcol,wbg,wlab}))}catch(e){}}
+function wSyncUI(){
+  document.querySelectorAll('.wsz').forEach(b=>b.classList.toggle('on',+b.dataset.sz===wsz));
+  document.querySelectorAll('.wcol').forEach(b=>b.classList.toggle('on',b.dataset.c===wcol));
+  document.querySelectorAll('.wbg').forEach(b=>b.classList.toggle('on',b.dataset.b===wbg));
+  $('wlab').classList.toggle('on',wlab);
+}
+function wLoad(){
+  try{
+    const s=JSON.parse(localStorage.getItem(W_KEY)||'null');if(!s)return;
+    if(Array.isArray(s.text))text=s.text.filter(c=>typeof c==='string'&&(c===' '||c==='\n'||MAP[c])).slice(0,MAXLEN);
+    if(ROWS[s.wsz])wsz=s.wsz;
+    if(['auto','gold','white','red','black'].includes(s.wcol))wcol=s.wcol;
+    if(['tr','bg','black','white'].includes(s.wbg))wbg=s.wbg;
+    wlab=!!s.wlab;
+  }catch(e){}
+}
 function wPush(t){
   const a=AUTO[t];
-  if(a&&text[text.length-1]===a[0]){text[text.length-1]=a[1];autoUndo={res:a[1],orig:[a[0],t]};wRender();return}
-  if(text.length<MAXLEN){text.push(t);autoUndo=null;wRender()}
+  if(a&&text[text.length-1]===a[0]){wSnap();text[text.length-1]=a[1];autoUndo={res:a[1],orig:[a[0],t]};wRender();return}
+  if(text.length<MAXLEN){wSnap();text.push(t);autoUndo=null;wRender()}
 }
 $('wkeys').innerHTML=ALL.map(c=>`<button data-l="${c.l}">${c.l}</button>`).join('');
 $('wkeys').onclick=e=>{const b=e.target.closest('button');if(b)wPush(b.dataset.l)};
 $('wsp').onclick=()=>{if(text.length&&text[text.length-1]!=' '&&text[text.length-1]!='\n')wPush(' ')};
 $('wnl').onclick=()=>{if(text.length)wPush('\n')};
-$('wbs').onclick=()=>{if(autoUndo&&text[text.length-1]===autoUndo.res){text.pop();text.push(...autoUndo.orig)}else text.pop();autoUndo=null;wRender()};
-$('wclr').onclick=()=>{text=[];autoUndo=null;wRender()};
+$('wbs').onclick=()=>{if(!text.length)return;wSnap();if(autoUndo&&text[text.length-1]===autoUndo.res){text.pop();text.push(...autoUndo.orig)}else text.pop();autoUndo=null;wRender()};
+$('wclr').onclick=()=>{if(!text.length)return;wSnap();text=[];autoUndo=null;wRender()};
+$('wundo').onclick=wUndo;$('wredo').onclick=wRedo;
 function group(sel,fn){document.querySelectorAll(sel).forEach(b=>b.onclick=()=>{document.querySelectorAll(sel).forEach(x=>x.classList.remove('on'));b.classList.add('on');fn(b);wRender()})}
 group('.wsz',b=>wsz=+b.dataset.sz);group('.wcol',b=>wcol=b.dataset.c);group('.wbg',b=>wbg=b.dataset.b);
 $('wlab').onclick=()=>{wlab=!wlab;$('wlab').classList.toggle('on',wlab);wRender()};
+wLoad();wSyncUI();
 
 /* ---------- Unduh PNG ---------- */
 const IMGS={};

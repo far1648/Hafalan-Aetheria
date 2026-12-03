@@ -114,11 +114,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div class="wopts"><span>Ukuran</span>
     <button class="wsz" data-sz="40">Kecil</button><button class="wsz on" data-sz="56">Sedang</button><button class="wsz" data-sz="80">Besar</button></div>
   <div class="wopts"><span>Warna</span>
-    <button class="wcol on" data-c="auto">Otomatis</button><button class="wcol" data-c="gold">Emas</button><button class="wcol" data-c="white">Putih</button><button class="wcol" data-c="red">Merah</button><button class="wcol" data-c="black">Hitam</button></div>
+    <button class="wcol" data-c="auto">Otomatis</button><button class="wcol" data-c="gold">Emas</button><button class="wcol on" data-c="white">Putih</button><button class="wcol" data-c="red">Merah</button><button class="wcol" data-c="black">Hitam</button></div>
   <div class="wopts"><span>Latar</span>
-    <button class="wbg on" data-b="tr">Transparan</button><button class="wbg" data-b="bg">Warna halaman</button><button class="wbg" data-b="black">Hitam</button><button class="wbg" data-b="white">Putih</button>
+    <button class="wbg" data-b="tr">Transparan</button><button class="wbg" data-b="bg">Warna halaman</button><button class="wbg on" data-b="black">Hitam</button><button class="wbg" data-b="white">Putih</button>
     <button id="trlab">Tampilkan huruf</button></div>
-  <div class="wout pv-tr" id="trOut"></div>
+  <div class="wout pv-black" id="trOut"></div>
   <div id="trStat"></div>
   <div class="wctl"><button id="trCopy">Salin gambar</button><button id="trDl" class="primary">Unduh PNG</button><button id="trOpen">Buka di Penulis Simbol</button></div>
   <div class="fb" id="trMsg"></div>
@@ -128,11 +128,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <div class="wopts"><span>Ukuran</span>
     <button class="wsz" data-sz="40">Kecil</button><button class="wsz on" data-sz="56">Sedang</button><button class="wsz" data-sz="80">Besar</button></div>
   <div class="wopts"><span>Warna</span>
-    <button class="wcol on" data-c="auto">Otomatis</button><button class="wcol" data-c="gold">Emas</button><button class="wcol" data-c="white">Putih</button><button class="wcol" data-c="red">Merah</button><button class="wcol" data-c="black">Hitam</button></div>
+    <button class="wcol" data-c="auto">Otomatis</button><button class="wcol" data-c="gold">Emas</button><button class="wcol on" data-c="white">Putih</button><button class="wcol" data-c="red">Merah</button><button class="wcol" data-c="black">Hitam</button></div>
   <div class="wopts"><span>Latar</span>
-    <button class="wbg on" data-b="tr">Transparan</button><button class="wbg" data-b="bg">Warna halaman</button><button class="wbg" data-b="black">Hitam</button><button class="wbg" data-b="white">Putih</button>
+    <button class="wbg" data-b="tr">Transparan</button><button class="wbg" data-b="bg">Warna halaman</button><button class="wbg on" data-b="black">Hitam</button><button class="wbg" data-b="white">Putih</button>
     <button id="wlab">Tampilkan huruf</button></div>
-  <div class="wout pv-tr" id="wout"></div>
+  <div class="wout pv-black" id="wout"></div>
   <div class="keys" id="wkeys"></div>
   <div class="wctl">
     <button id="wsp">Spasi</button><button id="wnl">Baris baru</button>
@@ -306,7 +306,7 @@ const MAP={};ALL.forEach(c=>MAP[c.l]=c);
 MAP[' ']={l:'␣',img:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAHgCAYAAAB91L6VAAAJ7klEQVR42u3dPYikZwHA8f/e3iUE4ulFoygoQopYGA1YiB/RXrAQQbCwELUQbKwUDNjYpBDB6jgLU4rBUsFCm6AiiIgiSAwqp0T8iHeHQS63uzMW8wz77rjJfc2se7u/H7zsZpPMwjPs+5/neb8KAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgNu3ZQiO9XuzfH/mYwMANuBMdfZVPhidrbYNE4AZMOsLb9Vs8rPXVOfHe/Tv6tohs+OZoQMQYO7MdrU3vn+8+lj14eqR6sL4+bXqcvXz6nvVs4f8vwDAbcS36h3VMyOm81vYflQ9MZk9+yAFALcZ389UV0dYZ9VOtTtiPJtsu+PfzcZ/u1t9VYQB4Pbj+8XJrHbnFme/80mg59XFyWuKMADcJL6fnYR37zbiO5/Mlm+M77++8toAwEp8t6p3VtdHeO8kvvOVJet59VERBoBe9XKj70+Wkud3uS2PFf+uemDlBh4AYPY7vr535RjuOrZlyD/V/g07ALgHZmR0ZNdcf3LEeN030ZiP184NOgDgYHy3q19Olo7XNQNeXpr09+r1brICYAbMQQ9Vb91AIJev9YYWd9Dy3gIIMJNAPly9dkO/YzZ+zxsNN4AAczDAF6pzLZaLtzYQ4Cb3j7YEDSDADDsbjOPyNT2cAUCAaf8M5VrcfGO+8rNNRX5u2AEEmP0objqMLkECEGAAQIABQIABQIABAAEGAAEGAAQYAAQYABBgABBgAECAAUCAAUCAAQABBgABBgAEGAAEGAAQYAAQYABAgAFAgAFAgAEAAQYAAQYABBgABBgAEGAAEGAAQIABQIABAAEGAAEGAAEGAAQYAAQYABBgABBgAECAAUCAAQABBgABBgABBgAEGAAEGAAQYAAQYABAgAFAgAEAAQYAAQYAAQYABBgABBgAEGAAEGAAQIABQIABAAEGAAEGAAEGAAQYAAQYABBgABBgAECAAUCAAQABBgABBgABBgAEGAAEGAAQYAAQYABAgAFAgAEAAQYAAQYAAQYABBgABBgAEGAAEGAAQIABQIABAAEGAAEGAAEGAAQYAAQYABBgABBgAECAAUCAAQABBgABBgABBgAEGAAEGAAQYAAQYABAgAFAgAEAAQYAAQYAAQYABBgABBgAEGAAEGAAQIABQIABAAEGAAEGAAQYAAQYAAQYABBgABBgAECAAUCAAQABBgABBgAEGAAEGAAEGAAQYAAQYABAgAFAgAEAAQYAAQYABBgABBgABBgAEGAAEGAAQIABQIABAAEGAAEGAAQYAAQYAAQYABBgAO7E1tg4ps4aghP5R3dmbHPDAafSfPL3f2Yy2ZqNDQFmA172RwZMrO4Ptkec7SOOwWyJjmSpf1Y9Vv1qMjvdWvMn3q3qN9Vfx4crM2A4nbPfc9X5are6Ul2unq1+XP1lEuI9wyXAAgyweVer71ZPVX+Y7JsQYAFuPctNZr7A1srx4K0x623Mir9UfWuyP7LfyDFgnNkOtLHl6b3qQnWpeqT68mjBngjbWQOwuVnx8vyQnTEL/lqLY8V6IMAAHFGId6uvVB8fM+BtQyPAABzNPQPm1TdbLEvPnBskwAAcTQP2qrdUnxsxNgsWYACOqAPz6tMtrh/eMwsW4E7oGYgAx7EDj7a4VNI9CgT4RLrPmAMdz9tVbo0Aa4MAdxIviH/dym0jATpGq3NvNxQCfNLH21I0cBy9yRAI8En9dPlii6UejwoEOqZL0QjwiQzwC9VLhgM4pv5lCAS4E3oc+B/V8258DhxTNwyBAJ/EGfB2i+WdH44YW+oBEGA6umMrT49PmY4DAwgwRxTg7eq56ttj7HcNC4AA05EsRZ+pnqwut3/bNwAEmCNYhv5ni8d/XRuzYjNhAAHmiJaif1F9pLrS/nM5nZgFcEqcNQT/F8sHX/+0eqK6VL2//WVqTyMBDuNRgQLMGiP82+pDLZ7F+fnqXd4XAAFm8xFePhD74pgJf3AE+bHqoeqB6uWxmRVDp/YEznMtVszuNxzQWu+SZWkJ6CaPM31hxHg2uaPeOrad8fVJkzMz4NP46XZ53PfM+Dr94zDzhdP9AX1ePWhfIMBsPsSv9DAH4PQG2FUSuQwJABBgABBgAECAAUCAAQABBgABBgABBgAEGAAEGAAQYAAQYABAgAFAgAEAAQYAAQYAAQYABBgABBgAEGAAEGAAQIABQIABAAEGAAEGAAEGAAQYAAQYABBgABBgAECAAUCAAQABBgABBgABBgAEGAAEGAAQYAAQYABAgAFAgAEAAQYAAQYAAQYABBgABBgAEGAAEGAAQIABQIABAAEGAAEGAAEGAAQYAAQYABBgABBgAECAAUCAAQABBgABBgABBgAEGAAEGAAQYAAQYABAgAFAgAEAAQYAAQYABBgABBgABBgAEGAAEGAAQIABQIABAAEGAAEGAAQYAAQYAAQYABBgABBgAECAAUCAAQABBgABBgAEGAAEGAAEGAAQYAAQYABAgAFAgAEAAQYAAQYABBgABBgABBgAEGAAEGAAQIABQIABAAEGAAEGAAQYAAQYAAQYABBgABBgAECAAUCAAQABBgABBgAEGAAEGAAEGAAQYAAQYABAgAFAgAEAAQYAAQYABBgABBgABBgAEGAAEGAAQIABTqktQyDAAByt7erchn/HfYZZgAE46OzYNulBwyzAABx0o7q+4d9xzTALMAAHvVRdGd/P28yx5T9v6PURYIB7znzsq3eqP24okMsW/MlwCzAA/7uv/tkGAjwfM+AXq1+Pn80MOQDsB/jd1d4I5GzE82633fH1O+2fbQ0ArET4ByvhXFeAPyDAANCh1wFXvWfMgnfXMAveGV+fcVgSAG4e4SdHOG+sYeZ7uXpzi+PAAgwAHX650DLCFych3bvN+C7D/bfqcbNfALi1CC9j+Y0OLie/0rL07JBl6+dbLGc77gsAdxDhT4yYrgZ3dxLl1SA/XT0svgDQXR0TPl99ofpJdfWQ4F4fkb5UvS/3gvBoKwDWEuG9yT+/rXq0xYlV948g/756rvrPJLzLOAMAd3ly1tYtxNqSsxkwAG3mhh1bk/376nI0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANzD/gtNb/6iFgnEDQAAAABJRU5ErkJggg=="};   // simbol spasi
 const COMP=COMPDATA;                   // huruf + tanda I/U yang menempel
 Object.entries(COMP).forEach(([k,v])=>MAP[k]={l:k,img:v});
-let text=[],wsz=56,wcol='auto',wbg='tr',wlab=false;
+let text=[],wsz=56,wcol='white',wbg='black',wlab=false;
 const MAXLEN=600,ROWS={40:10,56:8,80:6};
 function wColor(){if(wcol=='auto'&&wbg=='black')return '#f3e6c8';
   if(wcol=='auto'&&wbg=='white')return '#3b2a14';if(wcol=='auto')return getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();return {gold:'#b07d1e',white:'#ffffff',red:'#d62828',black:'#000000'}[wcol]}

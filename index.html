@@ -33,7 +33,7 @@ button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .nav .ok{border-color:var(--ok);color:var(--ok)}.nav .no{border-color:var(--no);color:var(--no)}
 .guess{display:none;grid-template-columns:repeat(7,1fr);gap:6px;width:min(360px,100%);margin-top:14px}.guess.show{display:grid}.guess button{padding:10px 0;font-size:18px;font-weight:600}.guess button.good{background:var(--ok);color:#fff;border-color:var(--ok)}.guess button.bad{background:var(--no);color:#fff;border-color:var(--no);opacity:.55}.fb{min-height:20px;font-size:14px;margin-top:8px;font-weight:600}
 .hidden{display:none!important}
-#study,#writer,#reader{display:flex;flex-direction:column;align-items:center;width:100%}
+#study,#writer,#reader,#game{display:flex;flex-direction:column;align-items:center;width:100%}
 .tabs{display:flex;gap:8px;margin:6px 0 14px}
 .wopts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;margin-bottom:8px;font-size:13px}
 .wopts span{opacity:.7;margin-right:2px}
@@ -52,6 +52,9 @@ button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .keys button{padding:10px 0;font-size:18px;font-weight:600}
 .wctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0}
 button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+#gWord{margin-top:4px}
+.gans{min-height:46px;font-size:34px;font-family:'Noto Serif',Georgia,serif;letter-spacing:.12em;margin:4px 0;text-align:center;word-break:break-word;width:min(560px,100%)}
+.gans .ok{color:var(--ok)}.gans .no{color:var(--no)}
 button.pick{border-color:var(--accent);background:var(--line)}
 button.flash{background:var(--accent)!important;color:#fff!important;border-color:var(--accent)!important}
 button:disabled{opacity:.45;cursor:not-allowed}
@@ -69,6 +72,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <button id="tabStudy" class="on">Hafalan</button>
   <button id="tabWrite">Penulis Simbol</button>
   <button id="tabRead">Baca Gambar</button>
+  <button id="tabGame">Tebak Kata</button>
 </div>
 <div id="study">
 <div class="sub">Ketuk kartu untuk membalik · ← → pindah · spasi balik · 1 hafal · 2 belum</div>
@@ -115,6 +119,18 @@ button:disabled{opacity:.45;cursor:not-allowed}
   </div>
   <div class="wctl"><button id="wcopy">Salin gambar</button><button id="wdl" class="primary">Unduh PNG</button></div>
   <div class="fb" id="wmsg"></div>
+</div>
+<div id="game" class="hidden">
+  <div class="sub">Baca simbolnya lalu jawab dengan huruf · ketik di keyboard atau tekan tombol · ng → ŋ, th → θ</div>
+  <div class="wopts"><span>Tingkat</span>
+    <button class="glv on" data-lv="pendek">Pendek</button><button class="glv" data-lv="sedang">Sedang</button><button class="glv" data-lv="panjang">Panjang</button><button class="glv" data-lv="kalimat">Kalimat</button></div>
+  <div class="wout pv-bg" id="gWord"></div>
+  <div class="gans" id="gAns"></div>
+  <div class="fb" id="gFb"></div>
+  <div class="keys" id="gKeys"></div>
+  <div class="wctl"><button id="gSp">Spasi</button><button id="gBs">Hapus</button><button id="gCheck" class="primary">Periksa</button></div>
+  <div class="wctl"><button id="gHint">Petunjuk</button><button id="gShow">Lihat jawaban</button><button id="gNext">Kata berikutnya</button></div>
+  <div class="stat" id="gStat"></div>
 </div>
 <div id="reader" class="hidden">
   <div class="sub">Tempel gambar (Ctrl+V), seret ke sini, atau pilih file · dibaca dari atas ke bawah, kolom dari kanan ke kiri</div>
@@ -229,6 +245,19 @@ document.addEventListener('keydown',e=>{
     }
     return;
   }
+  if(view=='game'){
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    const flash=el=>{if(!el)return;el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),120)};
+    if(e.key==' '){e.preventDefault();flash($('gSp'));$('gSp').click()}
+    else if(e.key=='Backspace'){e.preventDefault();flash($('gBs'));$('gBs').click()}
+    else if(e.key=='Enter'){e.preventDefault();flash($('gCheck'));$('gCheck').click()}
+    else if(e.key.length==1){
+      const ch=e.key.toUpperCase();
+      const b=[...document.querySelectorAll('#gKeys button')].find(x=>x.dataset.l===ch||x.dataset.l===e.key);
+      if(b){e.preventDefault();flash(b);b.click()}
+    }
+    return;
+  }
   if(view!='study')return;
   if(e.key=='ArrowRight')go(1);else if(e.key=='ArrowLeft')go(-1);
   else if(e.key==' '){e.preventDefault();if(!(mode==3&&!answered))$('card').classList.toggle('flip')}
@@ -238,10 +267,10 @@ build();render();
 
 /* ---------- Tabs ---------- */
 let view='study';
-function setView(v){view=v;$('study').classList.toggle('hidden',v!='study');$('writer').classList.toggle('hidden',v!='write');$('reader').classList.toggle('hidden',v!='read');
-  $('tabStudy').classList.toggle('on',v=='study');$('tabWrite').classList.toggle('on',v=='write');$('tabRead').classList.toggle('on',v=='read');
-  if(v=='write')wRender();if(v=='read')rdInit()}
-$('tabStudy').onclick=()=>setView('study');$('tabWrite').onclick=()=>setView('write');$('tabRead').onclick=()=>setView('read');
+function setView(v){view=v;$('study').classList.toggle('hidden',v!='study');$('writer').classList.toggle('hidden',v!='write');$('reader').classList.toggle('hidden',v!='read');$('game').classList.toggle('hidden',v!='game');
+  $('tabStudy').classList.toggle('on',v=='study');$('tabWrite').classList.toggle('on',v=='write');$('tabRead').classList.toggle('on',v=='read');$('tabGame').classList.toggle('on',v=='game');
+  if(v=='write')wRender();if(v=='read')rdInit();if(v=='game'&&!gCur)gNext()}
+$('tabStudy').onclick=()=>setView('study');$('tabWrite').onclick=()=>setView('write');$('tabRead').onclick=()=>setView('read');$('tabGame').onclick=()=>setView('game');
 
 /* ---------- Penulis Simbol (atas ke bawah, kolom kanan ke kiri) ---------- */
 const MAP={};ALL.forEach(c=>MAP[c.l]=c);
@@ -253,10 +282,10 @@ const MAXLEN=600,ROWS={40:10,56:8,80:6};
 function wColor(){if(wcol=='auto'&&wbg=='black')return '#f3e6c8';
   if(wcol=='auto'&&wbg=='white')return '#3b2a14';if(wcol=='auto')return getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();return {gold:'#b07d1e',white:'#ffffff',red:'#d62828',black:'#000000'}[wcol]}
 /* Susunan: daftar kolom (kolom pertama paling kanan); tiap item {ch,y} dengan y dalam satuan sel */
-function wLayout(){
-  const R=ROWS[wsz],cols=[];let col=[],y=0;
+function wLayout(tk=text,R=ROWS[wsz]){
+  const cols=[];let col=[],y=0;
   const nc=()=>{cols.push(col);col=[];y=0};
-  text.join('').split('\n').forEach((line,li)=>{
+  tk.join('').split('\n').forEach((line,li)=>{
     if(li>0)nc();
     y=0;
     line.split(' ').forEach((word,wi)=>{
@@ -271,6 +300,9 @@ function wLayout(){
   cols.push(col);
   return cols;
 }
+function wHTML(cols,lab){
+  return cols.map(c=>'<div class="wcol">'+c.map(it=>`<span class="wg" style="--y:${it.y}"><i style="--m:url(${MAP[it.ch].img})"></i>${(lab&&it.ch!=' ')?`<b>${it.ch}</b>`:''}</span>`).join('')+'</div>').join('');
+}
 function wRender(){
   const out=$('wout'),R=ROWS[wsz];
   out.style.setProperty('--sz',wsz+'px');out.style.setProperty('--R',R);
@@ -279,7 +311,7 @@ function wRender(){
   out.className='wout '+({tr:'pv-tr',black:'pv-black',white:'pv-white'}[wbg]||'pv-bg');
   if(!text.length){out.innerHTML='<div class="wph">Tekan tombol huruf di bawah…</div>';$('wdl').disabled=true;$('wcopy').disabled=true;return}
   $('wdl').disabled=false;$('wcopy').disabled=false;
-  out.innerHTML=wLayout().map(c=>'<div class="wcol">'+c.map(it=>`<span class="wg" style="--y:${it.y}"><i style="--m:url(${MAP[it.ch].img})"></i>${(wlab&&it.ch!=' ')?`<b>${it.ch}</b>`:''}</span>`).join('')+'</div>').join('');
+  out.innerHTML=wHTML(wLayout(),wlab);
   out.scrollLeft=-out.scrollWidth;
 }
 const AUTO={G:['N','ŋ'],H:['T','θ']};   // N+G → ŋ, T+H → θ
@@ -528,6 +560,110 @@ document.addEventListener('paste',e=>{
   if(view!='read')return;
   const items=(e.clipboardData&&e.clipboardData.items)||[];
   for(const it of items)if(it.type&&it.type.startsWith('image/')){e.preventDefault();rdLoadFile(it.getAsFile());return}
+});
+
+/* ---------- Tebak Kata ---------- */
+const G_WORDS=("ke di ia ku api air aku apa ada ibu itu ini dua mau jam kue dan tak ikan satu tiga enam lima tujuh delapan sembilan sepuluh "+
+  "buku mata kaki hati laut batu hari pagi sore kata rasa nama ular roti meja lagi bisa raja buah tahu susu biru hijau putih merah hitam "+
+  "bulan malam kapal lampu jalan rumah kursi kuda bunga tangan makan minum tidur angin langit burung bebek gajah singa gunung kuning "+
+  "sungai pasar kebun sepatu gelas sendok garpu piring mangga jeruk semangka pisang kelapa durian manggis nanas belajar sekolah bintang "+
+  "pelangi harimau kerbau tetangga matahari pelabuhan makanan minuman pengalaman keluarga berjalan bermain menulis bahagia sahabat "+
+  "perjalanan kehidupan pemandangan lautan samudra hutan pantai angkasa bumi awan hujan petir badai salju pelita harapan mimpi dunia "+
+  "waktu sejarah pahlawan baru").split(' ');
+const G_SENT=["ibu makan roti","aku minum air","bulan di langit","burung terbang tinggi","kuda berlari","hari ini hujan","malam sudah tiba",
+  "aku suka buku","air laut biru","gajah besar","kami belajar","bunga merah","satu dua tiga","selamat malam","selamat pagi","terima kasih",
+  "apa kabar","sampai jumpa","aku lapar","mari makan","dia pergi","angin bertiup","bintang bersinar","matahari terbit","kita pergi ke pasar","buku itu baru"];
+function gTok(s){                       // ketik huruf demi huruf dengan aturan autocorrect yang sama
+  const a=[];
+  for(const ch of s.toUpperCase()){
+    if(ch===' '){a.push(' ');continue}
+    const au=AUTO[ch];
+    if(au&&a[a.length-1]===au[0])a[a.length-1]=au[1];else a.push(ch);
+  }
+  return a;
+}
+const G_LIST={pendek:[],sedang:[],panjang:[],kalimat:[]};
+G_WORDS.forEach(w=>{
+  const t=gTok(w);if(!t.every(c=>MAP[c]))return;          // lewati kata yang memakai huruf tanpa simbol
+  (t.length<=4?G_LIST.pendek:t.length<=6?G_LIST.sedang:G_LIST.panjang).push({w,t});
+});
+G_SENT.forEach(w=>{const t=gTok(w);if(t.every(c=>c===' '||MAP[c]))G_LIST.kalimat.push({w,t})});
+let glv='pendek',gCur=null,gAns=[],gUndo=null,gHints=0,gMissed=false,gDone=false,gRecent=[],gScore={ok:0,total:0,streak:0};
+const gEq=(a,b)=>a.length===b.length&&a.every((x,i)=>x===b[i]);
+const gLatin=a=>a.join('').toLowerCase();
+function gShowWord(){
+  const out=$('gWord');
+  const cols=wLayout(gCur.t,8);
+  out.style.setProperty('--sz','64px');out.style.setProperty('--ch','64px');out.style.setProperty('--wc','var(--ink)');
+  out.style.setProperty('--R',Math.max(1,...cols.map(c=>c.reduce((m,it)=>Math.max(m,it.y+1),0))));
+  out.className='wout pv-bg';
+  out.innerHTML=wHTML(cols,false);
+}
+function gStat(){$('gStat').textContent=`Benar tanpa bantuan ${gScore.ok}/${gScore.total} · Beruntun ${gScore.streak}`}
+function gRefresh(mark){
+  const el=$('gAns');
+  if(!gAns.length){el.innerHTML='<span style="opacity:.45">…</span>';return}
+  el.innerHTML=gAns.map((c,i)=>{
+    const t=(c===' '?'\u00a0\u00a0':c.toLowerCase());
+    if(!mark)return t;
+    return `<span class="${gCur.t[i]===c?'ok':'no'}">${t}</span>`;
+  }).join('');
+}
+function gSucceed(){
+  gDone=true;gScore.total++;
+  const clean=!gMissed&&!gHints;
+  if(clean){gScore.ok++;gScore.streak++}else gScore.streak=0;
+  $('gFb').textContent=clean?'Benar! 🎉':'Benar, tapi memakai bantuan atau sempat salah';
+  $('gAns').innerHTML=`<span class="ok">${gLatin(gCur.t)}</span>`;
+  gStat();
+}
+function gCheckAns(){
+  if(gDone||!gAns.length)return;
+  if(gEq(gAns,gCur.t)){gSucceed();return}
+  gMissed=true;gScore.streak=0;gRefresh(true);gStat();
+  $('gFb').textContent='Belum tepat, hapus yang merah lalu coba lagi';
+}
+function gPush(t){
+  if(gDone)return;
+  const a=AUTO[t];
+  if(a&&gAns[gAns.length-1]===a[0]){gAns[gAns.length-1]=a[1];gUndo={res:a[1],orig:[a[0],t]}}
+  else if(gAns.length<40){gAns.push(t);gUndo=null}
+  $('gFb').textContent='';gRefresh();
+  if(gEq(gAns,gCur.t))gSucceed();
+}
+function gBack(){
+  if(gDone)return;
+  if(gUndo&&gAns[gAns.length-1]===gUndo.res){gAns.pop();gAns.push(...gUndo.orig)}else gAns.pop();
+  gUndo=null;$('gFb').textContent='';gRefresh();
+}
+function gNext(){
+  const list=G_LIST[glv];
+  let c,tries=0;
+  do{c=list[Math.floor(Math.random()*list.length)];tries++}while(gRecent.includes(c.w)&&tries<30);
+  gRecent.push(c.w);if(gRecent.length>Math.min(6,list.length-1))gRecent.shift();
+  gCur=c;gAns=[];gUndo=null;gHints=0;gMissed=false;gDone=false;
+  $('gFb').textContent='';gShowWord();gRefresh();gStat();
+}
+$('gKeys').innerHTML=ALL.map(c=>`<button data-l="${c.l}">${c.l}</button>`).join('');
+$('gKeys').onclick=e=>{const b=e.target.closest('button');if(b)gPush(b.dataset.l)};
+$('gSp').onclick=()=>{if(gAns.length&&gAns[gAns.length-1]!==' ')gPush(' ')};
+$('gBs').onclick=gBack;
+$('gCheck').onclick=()=>{gDone?gNext():gCheckAns()};
+$('gNext').onclick=gNext;
+$('gHint').onclick=()=>{
+  if(gDone)return;gHints++;
+  const n=Math.min(gHints,gCur.t.length);
+  $('gFb').textContent='Petunjuk: '+gCur.t.map((c,i)=>c===' '?'/':(i<n?c:'_')).join(' ');
+};
+$('gShow').onclick=()=>{
+  if(gDone)return;
+  gDone=true;gScore.total++;gScore.streak=0;
+  $('gAns').innerHTML=`<span class="ok">${gLatin(gCur.t)}</span>`;
+  $('gFb').textContent='Jawabannya: '+gLatin(gCur.t);gStat();
+};
+document.querySelectorAll('.glv').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.glv').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  glv=b.dataset.lv;gRecent=[];gNext();
 });
 </script>
 </body>

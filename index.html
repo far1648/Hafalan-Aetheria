@@ -33,6 +33,9 @@ button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .nav .ok{border-color:var(--ok);color:var(--ok)}.nav .no{border-color:var(--no);color:var(--no)}
 .guess{display:none;grid-template-columns:repeat(7,1fr);gap:6px;width:min(360px,100%);margin-top:14px}.guess.show{display:grid}.guess button{padding:10px 0;font-size:18px;font-weight:600}.guess button.good{background:var(--ok);color:#fff;border-color:var(--ok)}.guess button.bad{background:var(--no);color:#fff;border-color:var(--no);opacity:.55}.fb{min-height:20px;font-size:14px;margin-top:8px;font-weight:600}
 .hidden{display:none!important}
+#trIn{width:min(560px,100%);min-height:96px;border:2px solid var(--line);border-radius:12px;padding:10px;font:inherit;font-size:16px;background:transparent;color:var(--ink);resize:vertical;box-sizing:border-box}
+.trm{width:3.4em;text-align:center;border:1.5px solid var(--line);border-radius:8px;padding:4px;font:inherit;font-size:14px;background:transparent;color:var(--ink);text-transform:uppercase}
+#trStat{font-size:13px;opacity:.75;text-align:center;margin:4px 0}
 #study,#writer,#reader,#game{display:flex;flex-direction:column;align-items:center;width:100%}
 .tabs{display:flex;gap:8px;margin:6px 0 14px}
 .wopts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;margin-bottom:8px;font-size:13px}
@@ -71,6 +74,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <div class="tabs">
   <button id="tabStudy" class="on">Hafalan</button>
   <button id="tabWrite">Penulis Simbol</button>
+  <button id="tabTr">Penerjemah</button>
   <button id="tabRead">Baca Gambar</button>
   <button id="tabGame">Tebak Kata</button>
 </div>
@@ -101,6 +105,23 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <button id="ok" class="ok">Hafal</button>
   <button id="next">Berikutnya →</button>
 </div>
+</div>
+<div id="tr" class="hidden">
+  <div class="sub">Ketik atau tempel teks huruf biasa, langsung diubah menjadi simbol · ng → ŋ, th → θ (pakai tanda ' untuk mencegah, mis. n'g) · I dan U otomatis menempel</div>
+  <div style="display:flex;justify-content:center"><textarea id="trIn" placeholder="Ketik teks di sini…" spellcheck="false"></textarea></div>
+  <div class="wopts" style="margin-top:8px"><span>Huruf tanpa simbol → ganti dengan</span>
+    C <input class="trm" data-c="C" maxlength="2"> Q <input class="trm" data-c="Q" maxlength="2"> X <input class="trm" data-c="X" maxlength="3"> Y <input class="trm" data-c="Y" maxlength="2"></div>
+  <div class="wopts"><span>Ukuran</span>
+    <button class="wsz" data-sz="40">Kecil</button><button class="wsz on" data-sz="56">Sedang</button><button class="wsz" data-sz="80">Besar</button></div>
+  <div class="wopts"><span>Warna</span>
+    <button class="wcol on" data-c="auto">Otomatis</button><button class="wcol" data-c="gold">Emas</button><button class="wcol" data-c="white">Putih</button><button class="wcol" data-c="red">Merah</button><button class="wcol" data-c="black">Hitam</button></div>
+  <div class="wopts"><span>Latar</span>
+    <button class="wbg on" data-b="tr">Transparan</button><button class="wbg" data-b="bg">Warna halaman</button><button class="wbg" data-b="black">Hitam</button><button class="wbg" data-b="white">Putih</button>
+    <button id="trlab">Tampilkan huruf</button></div>
+  <div class="wout pv-tr" id="trOut"></div>
+  <div id="trStat"></div>
+  <div class="wctl"><button id="trCopy">Salin gambar</button><button id="trDl" class="primary">Unduh PNG</button><button id="trOpen">Buka di Penulis Simbol</button></div>
+  <div class="fb" id="trMsg"></div>
 </div>
 <div id="writer" class="hidden">
   <div class="sub">Ditulis dari atas ke bawah, kolom berikutnya ke kiri · I dan U menempel ke huruf sebelumnya · bisa pakai tombol atau keyboard · ng → ŋ, th → θ · NG otomatis menjadi ŋ (Hapus segera setelahnya untuk membatalkan)</div>
@@ -275,10 +296,10 @@ build();render();
 
 /* ---------- Tabs ---------- */
 let view='study';
-function setView(v){view=v;$('study').classList.toggle('hidden',v!='study');$('writer').classList.toggle('hidden',v!='write');$('reader').classList.toggle('hidden',v!='read');$('game').classList.toggle('hidden',v!='game');
+function setView(v){view=v;$('study').classList.toggle('hidden',v!='study');$('writer').classList.toggle('hidden',v!='write');$('reader').classList.toggle('hidden',v!='read');$('game').classList.toggle('hidden',v!='game');$('tr').classList.toggle('hidden',v!='tr');$('tabTr').classList.toggle('on',v=='tr');
   $('tabStudy').classList.toggle('on',v=='study');$('tabWrite').classList.toggle('on',v=='write');$('tabRead').classList.toggle('on',v=='read');$('tabGame').classList.toggle('on',v=='game');
-  if(v=='write')wRender();if(v=='read')rdInit();if(v=='game'&&!gCur)gNext()}
-$('tabStudy').onclick=()=>setView('study');$('tabWrite').onclick=()=>setView('write');$('tabRead').onclick=()=>setView('read');$('tabGame').onclick=()=>setView('game');
+  if(v=='write')wRender();if(v=='tr'){wSyncUI();trRender()}if(v=='read')rdInit();if(v=='game'&&!gCur)gNext()}
+$('tabStudy').onclick=()=>setView('study');$('tabWrite').onclick=()=>setView('write');$('tabRead').onclick=()=>setView('read');$('tabGame').onclick=()=>setView('game');$('tabTr').onclick=()=>setView('tr');
 
 /* ---------- Penulis Simbol (atas ke bawah, kolom kanan ke kiri) ---------- */
 const MAP={};ALL.forEach(c=>MAP[c.l]=c);
@@ -338,7 +359,7 @@ function wSyncUI(){
   document.querySelectorAll('.wsz').forEach(b=>b.classList.toggle('on',+b.dataset.sz===wsz));
   document.querySelectorAll('.wcol').forEach(b=>b.classList.toggle('on',b.dataset.c===wcol));
   document.querySelectorAll('.wbg').forEach(b=>b.classList.toggle('on',b.dataset.b===wbg));
-  $('wlab').classList.toggle('on',wlab);
+  $('wlab').classList.toggle('on',wlab);$('trlab').classList.toggle('on',wlab);
 }
 function wLoad(){
   try{
@@ -362,18 +383,19 @@ $('wnl').onclick=()=>{if(text.length)wPush('\n')};
 $('wbs').onclick=()=>{if(!text.length)return;wSnap();if(autoUndo&&text[text.length-1]===autoUndo.res){text.pop();text.push(...autoUndo.orig)}else text.pop();autoUndo=null;wRender()};
 $('wclr').onclick=()=>{if(!text.length)return;wSnap();text=[];autoUndo=null;wRender()};
 $('wundo').onclick=wUndo;$('wredo').onclick=wRedo;
-function group(sel,fn){document.querySelectorAll(sel).forEach(b=>b.onclick=()=>{document.querySelectorAll(sel).forEach(x=>x.classList.remove('on'));b.classList.add('on');fn(b);wRender()})}
+function group(sel,fn){document.querySelectorAll(sel).forEach(b=>b.onclick=()=>{document.querySelectorAll(sel).forEach(x=>x.classList.remove('on'));b.classList.add('on');fn(b);wSyncUI();wRender();trRender()})}
 group('.wsz',b=>wsz=+b.dataset.sz);group('.wcol',b=>wcol=b.dataset.c);group('.wbg',b=>wbg=b.dataset.b);
-$('wlab').onclick=()=>{wlab=!wlab;$('wlab').classList.toggle('on',wlab);wRender()};
+$('wlab').onclick=()=>{wlab=!wlab;wSyncUI();wRender();trRender()};$('trlab').onclick=()=>{wlab=!wlab;wSyncUI();wRender();trRender()};
 wLoad();wSyncUI();
 
 /* ---------- Unduh PNG ---------- */
 const IMGS={};
+function globalLab(){return wlab}
 function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
-async function renderBlob(){
-  if(!text.length)throw new Error('kosong');
-  const CELL=160,GLY=140,PAD=48,LAB=wlab?44:0,rowH=CELL+LAB;
-  const color=wColor(),cols=wLayout(),nC=cols.length;
+async function renderBlob(tk=text,lab=globalLab()){
+  if(!tk.length)throw new Error('kosong');
+  const CELL=160,GLY=140,PAD=48,LAB=lab?44:0,rowH=CELL+LAB;
+  const color=wColor(),cols=wLayout(tk),nC=cols.length;
   let maxY=1;cols.forEach(c=>c.forEach(it=>maxY=Math.max(maxY,it.y+1)));
   const W=nC*CELL+PAD*2,H=Math.ceil(maxY*rowH)+PAD*2;
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;
@@ -391,7 +413,7 @@ async function renderBlob(){
       }
       const top=PAD+it.y*rowH;
       ctx.drawImage(tint[it.ch],x0+(CELL-GLY)/2,top+(CELL-GLY)/2);
-      if(wlab&&it.ch!==' '){ctx.fillStyle=color;ctx.globalAlpha=.8;ctx.font='600 30px system-ui,sans-serif';ctx.textAlign='center';
+      if(lab&&it.ch!==' '){ctx.fillStyle=color;ctx.globalAlpha=.8;ctx.font='600 30px system-ui,sans-serif';ctx.textAlign='center';
         ctx.fillText(it.ch,x0+CELL/2,top+CELL+26);ctx.globalAlpha=1}
     }
   }
@@ -413,6 +435,84 @@ $('wcopy').onclick=async()=>{
     wMsg('Browser tidak mengizinkan menyalin gambar di sini. Pakai Unduh PNG.');
   }
 };
+
+/* ---------- Penerjemah (huruf biasa → simbol) ---------- */
+const TR_KEY='tr1',TR_MAX=1500;
+let trTok=[],trSkip={},trSkipN=0;
+function trConvert(src){
+  const rep={};document.querySelectorAll('.trm').forEach(i=>rep[i.dataset.c]=i.value);
+  const out=[];const skip={};let skipN=0,pend=false;
+  const chars=Array.from(src.normalize('NFC'));
+  const push=ch=>{
+    if(ch===' '){if(out.length&&out[out.length-1]!==' '&&out[out.length-1]!=='\n')out.push(' ');return}
+    if(ch==='\n'){while(out.length&&out[out.length-1]===' ')out.pop();if(out.length&&out[out.length-1]!=='\n')out.push('\n');return}
+    const a=AUTO[ch];
+    if(a&&out.length&&out[out.length-1]===a[0]&&!pend){out[out.length-1]=a[1];return}
+    out.push(ch);
+  };
+  const letter=(ch,block)=>{pend=block;push(ch);pend=false};
+  let blockNext=false;
+  for(const raw of chars){
+    if(raw==="'"||raw==='’'){blockNext=true;continue}
+    if(/[ \t ]/.test(raw)){push(' ');blockNext=false;continue}
+    if(raw==='\n'||raw==='\r'){if(raw==='\n')push('\n');blockNext=false;continue}
+    let u=raw.toLowerCase();
+    let ch;
+    if('ɑðŋθ'.includes(u))ch=u;
+    else{
+      const base=raw.normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
+      ch=base.length===1?base:null;
+      if(ch&&!/[A-Z]/.test(ch))ch=null;
+    }
+    if(!ch){skipN++;blockNext=false;continue}
+    if(!MAP[ch]){
+      const r=(rep[ch]||'').toUpperCase();
+      let used=false;
+      for(const rc of Array.from(r)){const k=/[ɑðŋθ]/i.test(rc)?rc.toLowerCase():rc;if(MAP[k]){letter(k,true);used=true}}
+      if(!used){skip[ch]=(skip[ch]||0)+1}
+      blockNext=false;continue;
+    }
+    letter(ch,blockNext);blockNext=false;
+  }
+  while(out.length&&(out[out.length-1]===' '||out[out.length-1]==='\n'))out.pop();
+  return {tok:out,skip,skipN};
+}
+function trSave(){try{const m={};document.querySelectorAll('.trm').forEach(i=>m[i.dataset.c]=i.value);localStorage.setItem(TR_KEY,JSON.stringify({t:$('trIn').value,m}))}catch(e){}}
+function trRender(){
+  const out=$('trOut');if(!out||$('tr').classList.contains('hidden'))return;
+  const r=trConvert($('trIn').value);
+  trTok=r.tok.slice(0,TR_MAX);trSkip=r.skip;trSkipN=r.skipN;
+  const R=ROWS[wsz];
+  out.style.setProperty('--sz',wsz+'px');out.style.setProperty('--R',R);
+  out.style.setProperty('--ch',(wsz*(wlab?1.3:1))+'px');
+  out.style.setProperty('--wc',(wcol=='auto'&&wbg!='black'&&wbg!='white')?'var(--ink)':wColor());
+  out.className='wout '+({tr:'pv-tr',black:'pv-black',white:'pv-white'}[wbg]||'pv-bg');
+  const n=trTok.filter(c=>c!==' '&&c!=='\n').length;
+  const has=n>0;
+  $('trCopy').disabled=!has;$('trDl').disabled=!has;$('trOpen').disabled=!has;
+  out.innerHTML=has?wHTML(wLayout(trTok),wlab):'<div class="wph">Hasil simbol muncul di sini…</div>';
+  out.scrollLeft=-out.scrollWidth;
+  const sk=Object.entries(r.skip).map(([k,v])=>k+'×'+v).join(', ');
+  let st=has?n+' simbol':'';
+  if(r.tok.length>TR_MAX)st+=(st?' · ':'')+'dipotong di '+TR_MAX+' karakter';
+  if(sk)st+=(st?' · ':'')+'huruf tanpa simbol dilewati: '+sk+' (isi kolom pengganti di atas jika perlu)';
+  if(r.skipN)st+=(st?' · ':'')+r.skipN+' angka/tanda baca dilewati';
+  $('trStat').textContent=st;
+  trSave();
+}
+function trMsg(s){const m=$('trMsg');m.textContent=s;clearTimeout(m._t);m._t=setTimeout(()=>m.textContent='',3500)}
+function dlBlob(b,name){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('trIn').oninput=trRender;
+document.querySelectorAll('.trm').forEach(i=>i.oninput=trRender);
+$('trDl').onclick=()=>{if(trTok.length)renderBlob(trTok).then(b=>dlBlob(b,'simbol-aetheria.png')).catch(()=>{})};
+$('trCopy').onclick=async()=>{
+  if(!trTok.length)return;
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':renderBlob(trTok)})]);trMsg('Gambar disalin ke clipboard ✓')}
+  catch(e){trMsg('Browser tidak mengizinkan menyalin gambar di sini. Pakai Unduh PNG.')}
+};
+$('trOpen').onclick=()=>{if(!trTok.length)return;wSnap();text=trTok.slice(0,MAXLEN);autoUndo=null;wRender();setView('write')};
+try{const s=JSON.parse(localStorage.getItem(TR_KEY)||'null');if(s){if(typeof s.t==='string')$('trIn').value=s.t.slice(0,5000);
+  document.querySelectorAll('.trm').forEach(i=>{if(s.m&&typeof s.m[i.dataset.c]==='string')i.value=s.m[i.dataset.c].slice(0,3)})}}catch(e){}
 
 /* ---------- Baca Gambar (simbol → huruf) ---------- */
 const RDN=64, RD_CELL=0.72, TPL_CELL=548.57, STROKE_RATIO=0.04375;

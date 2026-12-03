@@ -37,7 +37,12 @@ button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .trm{width:3.4em;text-align:center;border:1.5px solid var(--line);border-radius:8px;padding:4px;font:inherit;font-size:14px;background:transparent;color:var(--ink);text-transform:uppercase}
 #trStat{font-size:13px;opacity:.75;text-align:center;margin:4px 0}
 #study,#writer,#reader,#game{display:flex;flex-direction:column;align-items:center;width:100%}
-.tabs{display:flex;gap:8px;margin:6px 0 14px}
+.tabs{display:flex;gap:8px;margin:6px 0 14px;flex-wrap:wrap;justify-content:center}
+#tq .tqbar{height:10px;width:min(360px,100%);border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}#tq .tqbar i{display:block;height:100%;width:100%;background:var(--accent);transition:width .25s linear}
+#tq .tqbar i.low{background:var(--no)}#tqScore{font-size:15px;font-weight:700;margin:4px 0}
+#tq .ring{width:200px;height:200px;margin:6px auto}#tqArea{display:flex;flex-direction:column;align-items:center}
+#tq .tqmiss{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px;max-width:360px}#tq .tqmiss span{border:1.5px solid var(--line);border-radius:8px;padding:2px 8px;font-size:14px;display:flex;align-items:center;gap:6px}#tq .tqmiss .glyph{width:26px;height:26px;margin:0}
+#tqBig{font-size:34px;font-weight:800;margin:6px 0}
 .wopts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;margin-bottom:8px;font-size:13px}
 .wopts span{opacity:.7;margin-right:2px}
 .wopts button{padding:5px 10px;font-size:13px}
@@ -77,6 +82,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <button id="tabTr">Penerjemah</button>
   <button id="tabRead">Baca Gambar</button>
   <button id="tabGame">Tebak Kata</button>
+  <button id="tabTq">Kuis Waktu</button>
 </div>
 <div id="study">
 <div class="sub">Ketuk kartu untuk membalik · ← → pindah · spasi balik · 1 hafal · 2 belum</div>
@@ -106,6 +112,25 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <button id="ok" class="ok">Hafal</button>
   <button id="next">Berikutnya →</button>
 </div>
+</div>
+<div id="tq" class="hidden">
+  <div class="sub">Tebak sebanyak mungkin sebelum waktu habis. Jawaban salah dihitung dan langsung pindah ke kartu berikutnya.</div>
+  <div id="tqSetup" style="text-align:center">
+    <div class="wopts"><span>Dek</span><button class="tqd on" data-d="dasar">Huruf dasar</button><button class="tqd" data-d="gabung">Gabungan I &amp; U</button><button class="tqd" data-d="semua">Semua</button></div>
+    <div class="wopts"><span>Mode</span><button class="tqm on" data-m="key">Simbol → huruf (26 tombol)</button><button class="tqm" data-m="pic">Huruf → simbol (pilih gambar)</button></div>
+    <div class="wopts"><span>Durasi</span><button class="tqt" data-t="30">30 d</button><button class="tqt on" data-t="60">60 d</button><button class="tqt" data-t="120">120 d</button></div>
+    <div id="tqBest" class="sub"></div>
+    <div class="wctl"><button id="tqStart" class="primary">Mulai</button></div>
+  </div>
+  <div id="tqPlay" class="hidden" style="display:flex;flex-direction:column;align-items:center">
+    <div class="tqbar"><i id="tqFill"></i></div>
+    <div id="tqScore"></div>
+    <div id="tqArea"></div>
+    <div class="fb" id="tqFb"></div>
+    <div class="guess" id="tqGuess"></div>
+    <div class="wctl"><button id="tqStop">Berhenti</button></div>
+  </div>
+  <div id="tqEnd" class="hidden" style="text-align:center"></div>
 </div>
 <div id="tr" class="hidden">
   <div class="sub">Ketik atau tempel teks huruf biasa, langsung diubah menjadi simbol · ng → ŋ, th → θ (pakai tanda ' untuk mencegah, mis. n'g) · I dan U otomatis menempel</div>
@@ -307,10 +332,10 @@ build();render();
 
 /* ---------- Tabs ---------- */
 let view='study';
-function setView(v){view=v;$('study').classList.toggle('hidden',v!='study');$('writer').classList.toggle('hidden',v!='write');$('reader').classList.toggle('hidden',v!='read');$('game').classList.toggle('hidden',v!='game');$('tr').classList.toggle('hidden',v!='tr');$('tabTr').classList.toggle('on',v=='tr');
+function setView(v){view=v;$('study').classList.toggle('hidden',v!='study');$('writer').classList.toggle('hidden',v!='write');$('reader').classList.toggle('hidden',v!='read');$('game').classList.toggle('hidden',v!='game');$('tr').classList.toggle('hidden',v!='tr');$('tq').classList.toggle('hidden',v!='tq');$('tabTq').classList.toggle('on',v=='tq');if(v!='tq'&&typeof tqStop=='function')tqStop(true);$('tabTr').classList.toggle('on',v=='tr');
   $('tabStudy').classList.toggle('on',v=='study');$('tabWrite').classList.toggle('on',v=='write');$('tabRead').classList.toggle('on',v=='read');$('tabGame').classList.toggle('on',v=='game');
   if(v=='write')wRender();if(v=='tr'){wSyncUI();trRender()}if(v=='read')rdInit();if(v=='game'&&!gCur)gNext()}
-$('tabStudy').onclick=()=>setView('study');$('tabWrite').onclick=()=>setView('write');$('tabRead').onclick=()=>setView('read');$('tabGame').onclick=()=>setView('game');$('tabTr').onclick=()=>setView('tr');
+$('tabStudy').onclick=()=>setView('study');$('tabWrite').onclick=()=>setView('write');$('tabRead').onclick=()=>setView('read');$('tabGame').onclick=()=>setView('game');$('tabTr').onclick=()=>setView('tr');$('tabTq').onclick=()=>setView('tq');
 
 /* ---------- Penulis Simbol (atas ke bawah, kolom kanan ke kiri) ---------- */
 const MAP={};ALL.forEach(c=>MAP[c.l]=c);
@@ -446,6 +471,74 @@ $('wcopy').onclick=async()=>{
     wMsg('Browser tidak mengizinkan menyalin gambar di sini. Pakai Unduh PNG.');
   }
 };
+
+/* ---------- Kuis Waktu ---------- */
+const TQ={deck:'dasar',mode:'key',dur:60,running:false,cards:[],i:0,score:0,wrong:0,missed:[],t0:0,timer:null,buf:[],cur:null};
+let TQ_BEST={};try{TQ_BEST=JSON.parse(localStorage.getItem('tq1')||'{}')||{}}catch(e){}
+const tqKey=()=>TQ.deck+'|'+TQ.mode+'|'+TQ.dur;
+function tqShowBest(){const b=TQ_BEST[tqKey()];$('tqBest').textContent=b?'Rekor untuk pengaturan ini: '+b+' benar':'Belum ada rekor untuk pengaturan ini'}
+function tqSel(cls,attr,key,val){document.querySelectorAll(cls).forEach(b=>b.onclick=()=>{document.querySelectorAll(cls).forEach(x=>x.classList.remove('on'));b.classList.add('on');TQ[key]=val(b);tqShowBest()})}
+tqSel('.tqd','d','deck',b=>b.dataset.d);tqSel('.tqm','m','mode',b=>b.dataset.m);tqSel('.tqt','t','dur',b=>+b.dataset.t);
+tqShowBest();
+function tqNext(){
+  if(TQ.i>=TQ.cards.length){TQ.cards=DECKS[TQ.deck].slice();shuffleArr(TQ.cards);if(TQ.cur&&TQ.cards[0]===TQ.cur)TQ.cards.push(TQ.cards.shift());TQ.i=0}
+  const c=TQ.cards[TQ.i++];TQ.cur=c;TQ.buf=[];TQ.locked=false;
+  $('tqFb').textContent='';
+  const g=$('tqGuess');
+  if(TQ.mode=='key'){
+    $('tqArea').innerHTML=sym(c);g.classList.remove('symg');
+    g.innerHTML=ALL.map(x=>`<button data-l="${x.l}">${x.l}</button>`).join('');
+    if([...c.l].length>1)$('tqFb').textContent='Gabungan: huruf dasar, lalu I atau U';
+  }else{
+    $('tqArea').innerHTML=letter(c);g.classList.add('symg');
+    const pool=DECKS[TQ.deck].filter(x=>x.l!==c.l);shuffleArr(pool);
+    const o=pool.slice(0,7);o.push(c);shuffleArr(o);
+    g.innerHTML=o.map(x=>`<button data-l="${x.l}"><div class="glyph" style="--m:url(${x.img})"></div></button>`).join('');
+  }
+  g.classList.add('show');
+}
+function tqScoreTxt(){$('tqScore').textContent='Benar '+TQ.score+' · Salah '+TQ.wrong}
+function tqAnswer(ok,btn){
+  if(TQ.locked)return;TQ.locked=true;
+  const c=TQ.cur;
+  if(ok){TQ.score++;btn&&btn.classList.add('good')}
+  else{TQ.wrong++;if(!TQ.missed.some(m=>m.l===c.l))TQ.missed.push(c);btn&&btn.classList.add('bad');$('tqFb').textContent='Salah — jawabannya '+c.l}
+  tqScoreTxt();setTimeout(()=>{if(TQ.running)tqNext()},ok?120:550);
+}
+$('tqGuess').onclick=e=>{
+  const b=e.target.closest('button');if(!b||!TQ.running||TQ.locked)return;
+  const c=TQ.cur;
+  if(TQ.mode=='pic'){tqAnswer(b.dataset.l===c.l,b);return}
+  if([...c.l].length===1){tqAnswer(b.dataset.l===c.l,b);return}
+  TQ.buf.push(b.dataset.l);
+  if(TQ.buf.length<2){b.classList.add('pick');$('tqFb').textContent=TQ.buf[0]+' + …';return}
+  const ans=TQ.buf.join('');TQ.buf=[];tqAnswer(ans===c.l,b);
+};
+function tqTick(){
+  const left=Math.max(0,TQ.dur-(Date.now()-TQ.t0)/1000);
+  const f=$('tqFill');f.style.width=(left/TQ.dur*100)+'%';f.classList.toggle('low',left<=10);
+  $('tqScore').dataset.left=Math.ceil(left);
+  if(left<=0)tqStop(false);
+}
+function tqStart(){
+  TQ.cards=DECKS[TQ.deck].slice();shuffleArr(TQ.cards);TQ.i=0;TQ.score=0;TQ.wrong=0;TQ.missed=[];TQ.running=true;TQ.t0=Date.now();
+  $('tqSetup').classList.add('hidden');$('tqEnd').classList.add('hidden');$('tqPlay').classList.remove('hidden');
+  tqScoreTxt();tqNext();clearInterval(TQ.timer);TQ.timer=setInterval(tqTick,100);tqTick();
+}
+function tqStop(silent){
+  if(!TQ.running)return;
+  TQ.running=false;clearInterval(TQ.timer);
+  $('tqPlay').classList.add('hidden');$('tqSetup').classList.remove('hidden');
+  if(silent===true){return}
+  const total=TQ.score+TQ.wrong,acc=total?Math.round(TQ.score/total*100):0;
+  const prev=TQ_BEST[tqKey()]||0,rec=TQ.score>prev&&TQ.score>0;
+  if(rec){TQ_BEST[tqKey()]=TQ.score;try{localStorage.setItem('tq1',JSON.stringify(TQ_BEST))}catch(e){}}
+  tqShowBest();
+  const miss=TQ.missed.length?'<div class="sub">Yang masih salah:</div><div class="tqmiss">'+TQ.missed.map(c=>`<span><div class="glyph" style="--m:url(${c.img})"></div>${c.l}</span>`).join('')+'</div>':'';
+  $('tqEnd').innerHTML=`<div id="tqBig">${TQ.score} benar</div><div>${total} dijawab · akurasi ${acc}%</div>`+(rec?'<div style="font-weight:700;color:var(--ok);margin-top:4px">🏆 Rekor baru!</div>':'')+miss;
+  $('tqEnd').classList.remove('hidden');
+}
+$('tqStart').onclick=tqStart;$('tqStop').onclick=()=>tqStop(false);
 
 /* ---------- Penerjemah (huruf biasa → simbol) ---------- */
 const TR_KEY='tr1',TR_MAX=1500;

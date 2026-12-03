@@ -8,6 +8,20 @@
 :root{--bg:#fdf3d9;--ink:#3b2a14;--accent:#b07d1e;--card:#fffaf0;--line:#e2cf9f;--ok:#3d8b4f;--no:#b5472f}
 @media (prefers-color-scheme:dark){:root{--bg:#1d1710;--ink:#f3e6c8;--accent:#e0a93b;--card:#2a2117;--line:#4a3b24;--ok:#6cc183;--no:#e57b62}}
 *{box-sizing:border-box}
+#ref h2{font-size:16px;margin:18px 0 8px;text-align:center}
+#ref .rg{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;width:min(640px,100%)}
+#ref .rc{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:6px 4px 4px;text-align:center;break-inside:avoid}
+#ref .rc .glyph{width:52px;height:52px;margin:0 auto}#ref .rc b{display:block;font-size:15px;margin-top:2px}
+#ref .rule{width:min(640px,100%);font-size:14px;line-height:1.6;border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--card)}
+#ref{display:flex;flex-direction:column;align-items:center}
+@media print{
+  body{background:#fff!important;color:#000!important;padding:0;display:block}
+  :root{--ink:#000;--card:#fff;--line:#999;--bg:#fff}
+  h1,.tabs,#study,#writer,#reader,#game,#tq,#tr,#ref .noprint{display:none!important}
+  #ref{display:flex!important}
+  #ref h2{break-after:avoid}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif;display:flex;flex-direction:column;align-items:center;padding:16px}
 h1{font-size:20px;margin:8px 0 2px}
 .sub{font-size:13px;opacity:.7;margin-bottom:12px}
@@ -83,6 +97,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <button id="tabRead">Baca Gambar</button>
   <button id="tabGame">Tebak Kata</button>
   <button id="tabTq">Kuis Waktu</button>
+  <button id="tabRef">Referensi</button>
 </div>
 <div id="study">
 <div class="sub">Ketuk kartu untuk membalik · ← → pindah · spasi balik · 1 hafal · 2 belum</div>
@@ -112,6 +127,18 @@ button:disabled{opacity:.45;cursor:not-allowed}
   <button id="ok" class="ok">Hafal</button>
   <button id="next">Berikutnya →</button>
 </div>
+</div>
+<div id="ref" class="hidden">
+  <div class="sub noprint">Tabel contekan semua simbol dan aturannya · tombol Cetak juga bisa dipakai untuk menyimpan sebagai PDF</div>
+  <div class="wctl noprint"><button id="refComp" class="on">Tampilkan gabungan I &amp; U</button><button id="refPrint" class="primary">Cetak / simpan PDF</button></div>
+  <h2>Huruf dasar (26)</h2><div class="rg" id="refBase"></div>
+  <h2>Spasi</h2><div class="rg" id="refSp"></div>
+  <h2>Aturan penulisan</h2>
+  <div class="rule" id="refRule"></div>
+  <div id="refCompWrap" style="width:100%;display:flex;flex-direction:column;align-items:center">
+    <h2>Gabungan dengan I (25)</h2><div class="rg" id="refI"></div>
+    <h2>Gabungan dengan U (25)</h2><div class="rg" id="refU"></div>
+  </div>
 </div>
 <div id="tq" class="hidden">
   <div class="sub">Tebak sebanyak mungkin sebelum waktu habis. Jawaban salah dihitung dan langsung pindah ke kartu berikutnya.</div>
@@ -146,7 +173,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <button id="trlab">Tampilkan huruf</button></div>
   <div class="wout pv-black" id="trOut"></div>
   <div id="trStat"></div>
-  <div class="wctl"><button id="trCopy">Salin gambar</button><button id="trDl" class="primary">Unduh PNG</button><button id="trOpen">Buka di Penulis Simbol</button></div>
+  <div class="wctl"><button id="trCopy">Salin gambar</button><button id="trDl" class="primary">Unduh PNG</button><button id="trSvg">Unduh SVG</button><button id="trSvgC">Salin SVG</button><button id="trOpen">Buka di Penulis Simbol</button></div>
   <div class="fb" id="trMsg"></div>
 </div>
 <div id="writer" class="hidden">
@@ -165,7 +192,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
     <button id="wbs">Hapus</button><button id="wclr">Kosongkan</button>
     <button id="wundo" disabled>↶ Urungkan</button><button id="wredo" disabled>↷ Ulangi</button>
   </div>
-  <div class="wctl"><button id="wcopy">Salin gambar</button><button id="wdl" class="primary">Unduh PNG</button></div>
+  <div class="wctl"><button id="wcopy">Salin gambar</button><button id="wdl" class="primary">Unduh PNG</button><button id="wsvg">Unduh SVG</button><button id="wsvgc">Salin SVG</button></div>
   <div class="fb" id="wmsg"></div>
   <div class="sub">Tulisan dan pengaturan tersimpan otomatis di browser ini · Ctrl+Z urungkan, Ctrl+Y ulangi</div>
 </div>
@@ -332,10 +359,10 @@ build();render();
 
 /* ---------- Tabs ---------- */
 let view='study';
-function setView(v){view=v;$('study').classList.toggle('hidden',v!='study');$('writer').classList.toggle('hidden',v!='write');$('reader').classList.toggle('hidden',v!='read');$('game').classList.toggle('hidden',v!='game');$('tr').classList.toggle('hidden',v!='tr');$('tq').classList.toggle('hidden',v!='tq');$('tabTq').classList.toggle('on',v=='tq');if(v!='tq'&&typeof tqStop=='function')tqStop(true);$('tabTr').classList.toggle('on',v=='tr');
+function setView(v){view=v;$('study').classList.toggle('hidden',v!='study');$('writer').classList.toggle('hidden',v!='write');$('reader').classList.toggle('hidden',v!='read');$('game').classList.toggle('hidden',v!='game');$('tr').classList.toggle('hidden',v!='tr');$('tq').classList.toggle('hidden',v!='tq');$('ref').classList.toggle('hidden',v!='ref');$('tabRef').classList.toggle('on',v=='ref');$('tabTq').classList.toggle('on',v=='tq');if(v!='tq'&&typeof tqStop=='function')tqStop(true);$('tabTr').classList.toggle('on',v=='tr');
   $('tabStudy').classList.toggle('on',v=='study');$('tabWrite').classList.toggle('on',v=='write');$('tabRead').classList.toggle('on',v=='read');$('tabGame').classList.toggle('on',v=='game');
   if(v=='write')wRender();if(v=='tr'){wSyncUI();trRender()}if(v=='read')rdInit();if(v=='game'&&!gCur)gNext()}
-$('tabStudy').onclick=()=>setView('study');$('tabWrite').onclick=()=>setView('write');$('tabRead').onclick=()=>setView('read');$('tabGame').onclick=()=>setView('game');$('tabTr').onclick=()=>setView('tr');$('tabTq').onclick=()=>setView('tq');
+$('tabStudy').onclick=()=>setView('study');$('tabWrite').onclick=()=>setView('write');$('tabRead').onclick=()=>setView('read');$('tabGame').onclick=()=>setView('game');$('tabTr').onclick=()=>setView('tr');$('tabTq').onclick=()=>setView('tq');$('tabRef').onclick=()=>setView('ref');
 
 /* ---------- Penulis Simbol (atas ke bawah, kolom kanan ke kiri) ---------- */
 const MAP={};ALL.forEach(c=>MAP[c.l]=c);
@@ -376,8 +403,8 @@ function wRender(){
   out.style.setProperty('--ch',(wsz*(wlab?1.3:1))+'px');
   out.style.setProperty('--wc',(wcol=='auto'&&wbg!='black'&&wbg!='white')?'var(--ink)':wColor());
   out.className='wout '+({tr:'pv-tr',black:'pv-black',white:'pv-white'}[wbg]||'pv-bg');
-  if(!text.length){out.innerHTML='<div class="wph">Tekan tombol huruf di bawah…</div>';$('wdl').disabled=true;$('wcopy').disabled=true;return}
-  $('wdl').disabled=false;$('wcopy').disabled=false;
+  if(!text.length){out.innerHTML='<div class="wph">Tekan tombol huruf di bawah…</div>';$('wdl').disabled=true;$('wcopy').disabled=true;$('wsvg').disabled=true;$('wsvgc').disabled=true;return}
+  $('wdl').disabled=false;$('wcopy').disabled=false;$('wsvg').disabled=false;$('wsvgc').disabled=false;
   out.innerHTML=wHTML(wLayout(),wlab);
   out.scrollLeft=-out.scrollWidth;
 }
@@ -455,6 +482,40 @@ async function renderBlob(tk=text,lab=globalLab()){
   }
   return new Promise((res,rej)=>cv.toBlob(b=>b?res(b):rej(new Error('gagal')),'image/png'));
 }
+const VEC={"A":{"s":[[86.0,85.0,394.0,85.0],[394.0,85.6,394.0,393.6],[86.0,395.0,394.0,85.6]],"w":24.0},"AI":{"s":[[86.0,85.0,394.0,85.0],[394.0,85.6,394.0,393.6],[86.0,395.0,394.0,85.6],[91.8,227.9,388.2,227.9]],"w":24.0},"AU":{"s":[[86.0,85.0,394.0,85.0],[394.0,85.6,394.0,393.6],[86.0,395.0,394.0,85.6],[249.9,112.7,249.9,367.3]],"w":24.0},"ɑ":{"s":[[85.0,85.0,395.0,85.0],[85.0,85.0,85.0,395.0],[395.0,85.0,85.0,395.0]],"w":24.0},"ɑI":{"s":[[85.0,85.0,395.0,85.0],[85.0,85.0,85.0,395.0],[395.0,85.0,85.0,395.0],[93.5,219.5,386.5,219.5]],"w":24.0},"ɑU":{"s":[[85.0,85.0,395.0,85.0],[85.0,85.0,85.0,395.0],[395.0,85.0,85.0,395.0],[216.8,109.8,216.8,370.2]],"w":24.0},"E":{"s":[[87.1,85.0,392.9,85.0],[87.1,395.0,392.9,395.0],[272.1,85.0,272.1,395.0],[392.9,85.0,392.9,395.0]],"w":24.0},"EI":{"s":[[87.1,85.0,392.9,85.0],[87.1,395.0,392.9,395.0],[272.1,85.0,272.1,395.0],[392.9,85.0,392.9,395.0],[90.3,240.0,389.7,240.0]],"w":24.0},"EU":{"s":[[87.1,85.0,392.9,85.0],[87.1,395.0,392.9,395.0],[272.1,85.0,272.1,395.0],[392.9,85.0,392.9,395.0],[224.2,115.1,224.2,364.9]],"w":24.0},"O":{"s":[[92.8,85.0,387.2,85.0],[92.8,395.0,387.2,395.0],[92.8,85.0,92.8,395.0],[201.0,85.0,201.0,395.0]],"w":24.0},"OI":{"s":[[92.8,85.0,387.2,85.0],[92.8,395.0,387.2,395.0],[92.8,85.0,92.8,395.0],[201.0,85.0,201.0,395.0],[90.3,248.7,389.7,248.7]],"w":24.0},"OU":{"s":[[92.8,85.0,387.2,85.0],[92.8,395.0,387.2,395.0],[92.8,85.0,92.8,395.0],[201.0,85.0,201.0,395.0],[240.0,115.1,240.0,364.9]],"w":24.0},"I":{"s":[[85.0,240.0,395.0,240.0]],"w":24.0},"II":{"s":[[85.0,274.1,395.0,274.1],[85.0,205.9,395.0,205.9]],"w":24.0},"IU":{"s":[[85.0,253.0,395.0,253.0],[240.0,100.8,240.0,379.2]],"w":24.0},"U":{"s":[[240.0,85.0,240.0,395.0]],"w":24.0},"UI":{"s":[[240.0,85.0,240.0,395.0],[98.2,248.4,381.8,248.4]],"w":24.0},"UU":{"s":[[213.6,85.0,213.6,395.0],[266.4,178.0,266.4,302.0]],"w":24.0},"J":{"s":[[246.7,85.0,388.3,85.0],[91.7,395.0,388.3,395.0],[91.7,95.1,91.7,395.0]],"w":24.0},"JI":{"s":[[246.7,85.0,388.3,85.0],[91.7,395.0,388.3,395.0],[91.7,95.1,91.7,395.0],[91.8,248.7,388.2,248.7]],"w":24.0},"JU":{"s":[[246.7,85.0,388.3,85.0],[91.7,395.0,388.3,395.0],[91.7,95.1,91.7,395.0],[219.8,91.0,219.8,365.4]],"w":24.0},"W":{"s":[[158.7,230.0,321.3,230.0],[158.7,85.0,158.7,230.0],[321.3,85.0,321.3,395.0]],"w":24.0},"WI":{"s":[[123.1,230.0,285.6,230.0],[123.1,85.0,123.1,230.0],[285.6,85.0,285.6,395.0],[91.8,376.1,388.2,376.1]],"w":24.0},"WU":{"s":[[158.7,230.0,321.3,230.0],[158.7,85.0,158.7,230.0],[321.3,85.0,321.3,395.0],[268.5,92.6,268.5,387.4]],"w":24.0},"R":{"s":[[85.4,242.3,394.6,242.3],[85.4,392.7,241.9,392.7],[85.4,242.3,85.4,392.7],[241.9,85.0,241.9,392.7],[394.6,242.3,394.6,395.0]],"w":24.0},"RI":{"s":[[85.4,242.3,394.6,242.3],[85.4,392.7,241.9,392.7],[85.4,242.3,85.4,392.7],[241.9,85.0,241.9,392.7],[394.6,242.3,394.6,395.0],[86.7,101.1,393.3,101.1]],"w":24.0},"RU":{"s":[[85.4,242.3,394.6,242.3],[85.4,392.7,241.9,392.7],[85.4,242.3,85.4,392.7],[241.9,85.0,241.9,392.7],[394.6,242.3,394.6,395.0],[286.8,88.1,286.8,391.9]],"w":24.0},"L":{"s":[[237.7,86.1,395.0,86.1],[85.0,236.6,395.0,236.6],[85.0,85.4,85.0,236.6],[237.7,86.1,237.7,394.6],[395.0,86.1,395.0,236.6]],"w":24.0},"LI":{"s":[[237.7,86.1,395.0,86.1],[85.0,236.6,395.0,236.6],[85.0,85.4,85.0,236.6],[237.7,86.1,237.7,394.6],[395.0,86.1,395.0,236.6],[108.1,386.3,371.9,386.3]],"w":24.0},"LU":{"s":[[237.7,86.1,395.0,86.1],[85.0,236.6,395.0,236.6],[85.0,85.4,85.0,236.6],[237.7,86.1,237.7,394.6],[395.0,86.1,395.0,236.6],[175.8,86.4,175.8,393.6]],"w":24.0},"M":{"s":[[85.0,126.7,395.0,126.7],[85.0,354.2,395.0,354.2],[85.0,126.7,85.0,354.2],[236.1,87.7,236.1,392.3],[395.0,126.7,395.0,354.2]],"w":24.0},"MI":{"s":[[85.0,126.7,395.0,126.7],[85.0,354.2,395.0,354.2],[85.0,126.7,85.0,354.2],[236.1,87.7,236.1,392.3],[395.0,126.7,395.0,354.2],[111.8,96.8,368.2,96.8]],"w":24.0},"MU":{"s":[[85.0,126.7,395.0,126.7],[85.0,354.2,395.0,354.2],[85.0,126.7,85.0,354.2],[395.0,126.7,395.0,354.2],[209.0,88.1,209.0,391.9],[271.0,88.1,271.0,391.9]],"w":24.0},"N":{"s":[[114.9,108.5,369.9,108.5],[115.0,364.5,369.9,364.5],[114.9,108.5,114.9,364.5],[369.9,110.6,369.9,364.5],[85.0,394.5,395.0,85.5]],"w":24.0},"NI":{"s":[[114.9,108.5,369.9,108.5],[115.0,364.5,369.9,364.5],[114.9,108.5,114.9,364.5],[369.9,110.6,369.9,364.5],[85.0,394.5,395.0,85.5],[102.5,235.7,377.5,235.7]],"w":24.0},"NU":{"s":[[114.9,108.5,369.9,108.5],[115.0,364.5,369.9,364.5],[114.9,108.5,114.9,364.5],[369.9,110.6,369.9,364.5],[85.0,394.5,395.0,85.5],[246.2,85.0,246.2,395.0]],"w":24.0},"ŋ":{"s":[[126.7,85.0,355.1,85.0],[88.6,244.5,391.4,244.5],[126.7,395.0,355.1,395.0],[126.7,85.0,126.7,395.0],[355.1,85.0,355.1,395.0]],"w":24.0},"ŋI":{"s":[[126.7,85.0,355.1,85.0],[88.6,244.5,391.4,244.5],[126.7,395.0,355.1,395.0],[126.7,85.0,126.7,395.0],[355.1,85.0,355.1,395.0],[86.7,200.9,393.3,200.9]],"w":24.0},"ŋU":{"s":[[126.7,88.1,355.1,88.1],[88.6,247.6,391.4,247.6],[126.7,398.1,355.1,398.1],[126.7,88.1,126.7,398.1],[355.1,88.1,355.1,398.1],[390.7,81.9,390.7,385.7]],"w":24.0},"V":{"s":[[85.0,240.0,395.0,240.0],[85.0,186.0,85.0,294.0]],"w":24.0},"VI":{"s":[[75.9,240.0,385.9,240.0],[75.9,186.0,75.9,294.0],[90.4,211.5,404.1,211.5]],"w":24.0},"VU":{"s":[[85.0,229.1,395.0,229.1],[85.0,175.1,85.0,283.2],[129.3,95.4,129.3,384.6]],"w":24.0},"ð":{"s":[[85.0,239.2,395.0,239.2],[231.0,186.8,231.0,293.2]],"w":24.0},"ðI":{"s":[[85.0,239.2,395.0,239.2],[231.0,186.8,231.0,293.2],[93.5,209.0,386.5,209.0]],"w":24.0},"ðU":{"s":[[85.0,239.2,395.0,239.2],[231.0,186.8,231.0,293.2],[272.9,99.4,272.9,380.6]],"w":24.0},"Z":{"s":[[85.0,240.0,395.0,240.0],[395.0,186.6,395.0,293.4]],"w":24.0},"ZI":{"s":[[85.0,240.0,395.0,240.0],[395.0,186.6,395.0,293.4],[93.5,266.7,386.5,266.7]],"w":24.0},"ZU":{"s":[[85.0,223.9,395.0,223.9],[395.0,170.5,395.0,277.3],[347.3,98.0,347.3,382.0]],"w":24.0},"F":{"s":[[122.2,237.4,239.6,237.4],[239.6,395.0,357.8,395.0],[239.6,85.0,239.6,395.0]],"w":24.0},"FI":{"s":[[122.2,237.4,239.6,237.4],[239.6,395.0,357.8,395.0],[239.6,85.0,239.6,395.0],[91.8,210.2,388.2,210.2]],"w":24.0},"FU":{"s":[[122.2,237.4,239.6,237.4],[239.6,395.0,357.8,395.0],[239.6,85.0,239.6,395.0],[200.3,108.6,200.3,395.0]],"w":24.0},"θ":{"s":[[148.6,395.0,331.4,395.0],[241.7,85.0,241.7,395.0]],"w":24.0},"θI":{"s":[[148.6,395.0,331.4,395.0],[241.7,85.0,241.7,395.0],[99.7,243.4,380.3,243.4]],"w":24.0},"θU":{"s":[[148.6,395.0,331.4,395.0],[241.7,85.0,241.7,395.0],[268.5,85.0,268.5,395.0]],"w":24.0},"S":{"s":[[242.2,234.0,358.8,234.0],[121.2,395.0,242.2,395.0],[242.2,85.0,242.2,395.0]],"w":24.0},"SI":{"s":[[242.2,234.0,358.8,234.0],[121.2,395.0,242.2,395.0],[242.2,85.0,242.2,395.0],[90.3,206.2,389.7,206.2]],"w":24.0},"SU":{"s":[[242.2,234.0,358.8,234.0],[121.2,395.0,242.2,395.0],[242.2,85.0,242.2,395.0],[206.2,91.2,206.2,364.6]],"w":24.0},"B":{"s":[[180.5,85.0,299.5,85.0],[182.6,234.3,299.5,234.3],[299.5,85.0,299.5,395.0]],"w":24.0},"BI":{"s":[[136.8,85.0,255.8,85.0],[138.9,234.3,255.8,234.3],[255.8,85.0,255.8,395.0],[91.8,196.9,388.2,196.9]],"w":24.0},"BU":{"s":[[180.5,85.0,299.5,85.0],[182.6,234.3,299.5,234.3],[299.5,85.0,299.5,395.0],[240.0,112.7,240.0,367.3]],"w":24.0},"D":{"s":[[85.0,395.0,385.7,395.0],[385.7,395.0,85.0,94.3],[395.0,85.0,85.0,395.0]],"w":24.0},"DI":{"s":[[85.0,395.0,385.7,395.0],[385.7,395.0,85.0,94.3],[395.0,85.0,85.0,395.0],[43.9,255.8,436.1,255.8]],"w":24.0},"DU":{"s":[[85.0,424.4,385.7,424.4],[385.7,424.4,85.0,123.7],[395.0,114.4,85.0,424.4],[230.4,55.6,230.4,385.2]],"w":24.0},"G":{"s":[[181.3,245.2,298.7,245.2],[181.3,395.0,298.7,395.0],[181.3,85.0,181.3,395.0]],"w":24.0},"GI":{"s":[[206.1,245.2,323.5,245.2],[206.1,395.0,323.5,395.0],[206.1,85.0,206.1,395.0],[93.5,209.3,386.5,209.3]],"w":24.0},"GU":{"s":[[181.3,245.2,298.7,245.2],[181.3,395.0,298.7,395.0],[181.3,85.0,181.3,395.0],[226.7,108.4,226.7,371.6]],"w":24.0},"P":{"s":[[147.2,85.0,332.8,85.0],[147.2,85.0,147.2,393.1],[332.8,85.0,332.8,395.0],[147.3,85.0,332.8,395.0]],"w":24.0},"PI":{"s":[[147.2,85.0,332.8,85.0],[147.2,85.0,147.2,393.1],[332.8,85.0,332.8,395.0],[147.3,85.0,332.8,395.0],[93.5,233.2,386.5,233.2]],"w":24.0},"PU":{"s":[[147.2,85.0,332.8,85.0],[147.2,85.0,147.2,393.1],[332.8,85.0,332.8,395.0],[147.3,85.0,332.8,395.0],[240.0,111.0,240.0,369.0]],"w":24.0},"T":{"s":[[146.2,85.0,146.2,395.0],[333.8,103.2,333.8,392.0],[146.2,390.7,333.8,86.7]],"w":24.0},"TI":{"s":[[146.2,85.0,146.2,395.0],[333.8,103.2,333.8,392.0],[146.2,390.7,333.8,86.7],[91.8,241.9,388.2,241.9]],"w":24.0},"TU":{"s":[[146.2,85.0,146.2,395.0],[333.8,103.2,333.8,392.0],[146.2,390.7,333.8,86.7],[240.0,96.6,240.0,383.4]],"w":24.0},"K":{"s":[[146.7,85.0,333.3,85.0],[146.7,85.0,146.7,374.5],[333.3,85.0,333.3,392.4],[146.7,395.0,333.3,93.7]],"w":24.0},"KI":{"s":[[146.7,85.0,333.3,85.0],[146.7,85.0,146.7,374.5],[333.3,85.0,333.3,392.4],[146.7,395.0,333.3,93.7],[111.8,225.1,368.2,225.1]],"w":24.0},"KU":{"s":[[146.7,85.0,333.3,85.0],[146.7,85.0,146.7,374.5],[333.3,85.0,333.3,392.4],[146.7,395.0,333.3,93.7],[240.0,106.5,240.0,373.5]],"w":24.0},"H":{"s":[[189.2,85.0,295.9,85.0],[189.2,186.6,295.9,186.6],[189.2,292.4,295.9,292.4],[184.1,395.0,295.9,395.0],[189.2,186.6,189.2,292.4],[295.9,85.0,295.9,186.6],[295.9,292.4,295.9,395.0]],"w":24.0},"HI":{"s":[[189.2,85.0,295.9,85.0],[189.2,186.6,295.9,186.6],[189.2,292.4,295.9,292.4],[184.1,395.0,295.9,395.0],[189.2,186.6,189.2,292.4],[295.9,85.0,295.9,186.6],[295.9,292.4,295.9,395.0],[135.1,242.5,344.9,242.5]],"w":24.0},"HU":{"s":[[189.2,85.0,295.9,85.0],[189.2,186.6,295.9,186.6],[189.2,292.4,295.9,292.4],[184.1,395.0,295.9,395.0],[189.2,186.6,189.2,292.4],[295.9,85.0,295.9,186.6],[295.9,292.4,295.9,395.0],[240.0,108.1,240.0,371.9]],"w":24.0}," ":{"s":[[104.0,85.0,104.0,247.0],[104.0,247.0,376.0,247.0],[376.0,247.0,376.0,394.0]],"w":24}};
+function svgDoc(tk=text,lab=wlab){
+  const CELL=160,GLY=140,PAD=48,LAB=lab?44:0,rowH=CELL+LAB,K=GLY/480;
+  const color=wColor(),cols=wLayout(tk),nC=cols.length;
+  let maxY=1;cols.forEach(c=>c.forEach(it=>maxY=Math.max(maxY,it.y+1)));
+  const W=nC*CELL+PAD*2,H=Math.ceil(maxY*rowH)+PAD*2,f=n=>+n.toFixed(2);
+  let o=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+  if(wbg!='tr')o+=`<rect width="${W}" height="${H}" fill="${wbg=='black'?'#000000':(wbg=='white'?'#ffffff':getComputedStyle(document.body).backgroundColor)}"/>`;
+  o+=`<g fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round">`;
+  let lbl='';
+  for(let ci=0;ci<nC;ci++){
+    const x0=PAD+(nC-1-ci)*CELL;
+    for(const it of cols[ci]){
+      const v=VEC[it.ch];if(!v)continue;
+      const top=PAD+it.y*rowH,ox=x0+(CELL-GLY)/2,oy=top+(CELL-GLY)/2;
+      o+=`<path stroke-width="${f(v.w*K)}" d="${v.s.map(s=>`M${f(ox+s[0]*K)} ${f(oy+s[1]*K)}L${f(ox+s[2]*K)} ${f(oy+s[3]*K)}`).join('')}"/>`;
+      if(lab&&it.ch!==' ')lbl+=`<text x="${f(x0+CELL/2)}" y="${f(top+CELL+26)}">${it.ch}</text>`;
+    }
+  }
+  o+='</g>';
+  if(lbl)o+=`<g fill="${color}" opacity=".8" font-family="system-ui,sans-serif" font-size="30" font-weight="600" text-anchor="middle">${lbl}</g>`;
+  return o+'</svg>';
+}
+function dlSvg(tk,lab){if(!tk.length)return;dlBlob(new Blob([svgDoc(tk,lab)],{type:'image/svg+xml'}),'simbol-aetheria.svg')}
+async function cpSvg(tk,lab,msg){
+  if(!tk.length)return;const code=svgDoc(tk,lab);
+  try{await navigator.clipboard.writeText(code);msg('Kode SVG disalin ✓ (tempel ke editor vektor atau file .svg)')}
+  catch(e){
+    try{const t=document.createElement('textarea');t.value=code;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();const ok=document.execCommand('copy');t.remove();
+      msg(ok?'Kode SVG disalin ✓':'Browser tidak mengizinkan menyalin. Pakai Unduh SVG.')}catch(_){msg('Browser tidak mengizinkan menyalin. Pakai Unduh SVG.')}
+  }
+}
+$('wsvgc').onclick=()=>cpSvg(text,wlab,wMsg);$('trSvgC').onclick=()=>cpSvg(trTok,wlab,s=>trMsg(s));
+$('wsvg').onclick=()=>dlSvg(text,wlab);$('trSvg').onclick=()=>dlSvg(trTok,wlab);
 let msgTimer;
 function wMsg(s){const m=$('wmsg');m.textContent=s;clearTimeout(msgTimer);msgTimer=setTimeout(()=>m.textContent='',3500)}
 $('wdl').onclick=()=>{
@@ -471,6 +532,21 @@ $('wcopy').onclick=async()=>{
     wMsg('Browser tidak mengizinkan menyalin gambar di sini. Pakai Unduh PNG.');
   }
 };
+
+/* ---------- Referensi ---------- */
+(function(){
+  const cell=c=>`<div class="rc"><div class="glyph" style="--m:url(${c.img})"></div><b>${c.l}</b></div>`;
+  $('refBase').innerHTML=ALL.map(cell).join('');
+  $('refSp').innerHTML=`<div class="rc"><div class="glyph" style="--m:url(${MAP[' '].img})"></div><b>spasi</b></div>`;
+  const ci=COMPCARDS.filter(c=>c.l.endsWith('I')),cu=COMPCARDS.filter(c=>c.l.endsWith('U'));
+  $('refI').innerHTML=ci.map(cell).join('');$('refU').innerHTML=cu.map(cell).join('');
+  $('refRule').innerHTML='<b>Arah tulis:</b> dari atas ke bawah, kolom berikutnya ke kiri.<br><b>I dan U</b> menempel pada huruf sebelumnya dalam satu kotak.<br>'
+   +'<b>I</b>: di bawah huruf W, L · di atas huruf R, M, F, S · selain itu di tengah atau mendekati tengah.<br>'
+   +'<b>U</b>: di kanan huruf ŋ · selain itu di tengah atau mendekati tengah.<br>'
+   +'<b>Penulisan otomatis:</b> ng → ŋ, th → θ.<br><b>Spasi</b> memakai simbol tersendiri (satu kotak).<br><b>Tanpa simbol:</b> C, Q, X, Y.';
+  $('refComp').onclick=()=>{const on=$('refComp').classList.toggle('on');$('refCompWrap').classList.toggle('noprint',!on);$('refCompWrap').style.display=on?'flex':'none'};
+  $('refPrint').onclick=()=>window.print();
+})();
 
 /* ---------- Kuis Waktu ---------- */
 const TQ={deck:'dasar',mode:'key',dur:60,running:false,cards:[],i:0,score:0,wrong:0,missed:[],t0:0,timer:null,buf:[],cur:null};
@@ -593,7 +669,7 @@ function trRender(){
   out.className='wout '+({tr:'pv-tr',black:'pv-black',white:'pv-white'}[wbg]||'pv-bg');
   const n=trTok.filter(c=>c!==' '&&c!=='\n').length;
   const has=n>0;
-  $('trCopy').disabled=!has;$('trDl').disabled=!has;$('trOpen').disabled=!has;
+  $('trCopy').disabled=!has;$('trDl').disabled=!has;$('trSvg').disabled=!has;$('trSvgC').disabled=!has;$('trOpen').disabled=!has;
   out.innerHTML=has?wHTML(wLayout(trTok),wlab):'<div class="wph">Hasil simbol muncul di sini…</div>';
   out.scrollLeft=-out.scrollWidth;
   const sk=Object.entries(r.skip).map(([k,v])=>k+'×'+v).join(', ');
